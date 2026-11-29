@@ -157,6 +157,18 @@ def test_incompatible_frozen_code_is_a_visible_blocker_not_a_disappearing_answer
     assert item["answer"] and "code changed" in item["blocked_reason"] and not item["can_flag"]
 
 
+def test_declared_compatible_frozen_code_stays_loadable(env: Env, monkeypatch: Any) -> None:
+    from archbench.evaluation import selection_runner
+    plan, path, registry, _, _ = setup(env, repetitions=1)
+    run = start_selection_evaluation(env.db, env.store, registry, plan.experiment_id, path, base=env.base)
+    resume_selection_evaluation(env.db, env.store, registry, run.record_id)
+    monkeypatch.setattr(selection_runner, "_code_hashes", lambda: {"changed": "implementation"})
+    monkeypatch.setattr(selection_runner, "COMPATIBLE_CODE_HASHES", (dict(run.payload["code_hashes"]),))
+    inbox = SelectionInboxApp(env.db, env.store, "human")
+    q = inbox.queue()
+    assert q["total"] == 1 and q["items"][0]["automatic"] != "blocked"
+
+
 def test_policy_filter_metadata_and_inbox_cli_defaults(env: Env) -> None:
     plan, path, registry, _, _ = setup(env, repetitions=1)
     policy = yaml.safe_load(path.read_text())

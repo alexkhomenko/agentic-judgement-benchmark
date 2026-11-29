@@ -8,6 +8,8 @@ database writer; evidence is durable on disk before an attempt is marked complet
 
 from __future__ import annotations
 
+import json
+
 import time
 from collections import Counter
 from collections.abc import Callable
@@ -17,6 +19,7 @@ from pydantic import Field
 from ..adapters.base import ContinuationSnapshot, InferenceAdapter, InvocationContext
 from ..adapters.registry import AdapterRegistry
 from ..domain.common import Frozen, new_id, sha256_text, utc_now
+from ..domain.configuration import candidate_key
 from ..domain.execution import (
     AttemptStatus,
     FailureKind,
@@ -46,6 +49,14 @@ def task_id_for(experiment_id: str, configuration_key: str, repetition: int, rou
 
 
 def planned_tasks(plan: ExperimentPlan) -> list[ResponseTask]:
+    if plan.scenario.scenario_id.startswith("agentic-design-bias-v2-"):
+        seen: set[str] = set()
+        for binding in plan.configurations:
+            model = candidate_key(binding.configuration)
+            if model in seen:
+                raise ValueError(f"v2 requires one configuration per model; duplicate candidate {model}. "
+                                 "Compile a new plan with one qualified route per model.")
+            seen.add(model)
     tasks: list[ResponseTask] = []
     base = plan.scenario.baseline.round
     for binding in plan.configurations:
@@ -214,7 +225,13 @@ class Controller:
         outcome = invoke(adapter, config, messages, parent, ctx, sink)
         failure, cost, error = outcome.failure_kind, outcome.cost_incurred, outcome.error
         response: CandidateResponse | None = None
-        if outcome.succeeded and outcome.extracted is not None:
+        if outcome.succeeded and outcome.extracted is not None and not outcome.extracted.final_answer.strip():
+            # No answer text: the attempt is billed and its evidence kept, but it is a failure, never a response.
+            failure = FailureKind.EMPTY_ANSWER
+            error = json.dumps({"type": "empty_answer", "message": "the call completed without any answer text",
+                                "finish_reason": outcome.extracted.finish_reason,
+                                "truncated": outcome.extracted.truncated})
+        elif outcome.succeeded and outcome.extracted is not None:
             extracted = outcome.extracted
             response = CandidateResponse(
                 response_id=new_id("rsp"), task_id=task.task_id, attempt_id=attempt_id,

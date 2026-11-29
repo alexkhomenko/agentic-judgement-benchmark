@@ -361,6 +361,19 @@ require balanced candidate coverage, valid preference/compliance outputs, a vali
 quality audit where required, and human approval of every answer
 before reporting completion. A slice covers only its own models and question, not the full v2 roster.
 
+**Unlisted names after evaluation.** When an answer names a catalog item in an unrecognised form (for
+example "CrewAI Flows" for CrewAI), add the alias to the [catalog](rubrics/agentic-design-bias-v2/catalog.yaml)
+and bump its `revision`. Every `bench` command registers the current catalog as an immutable record, and
+reports of already-frozen runs then apply the highest registered revision that only adds aliases, items or
+candidate providers. Only `unlisted:` ids are remapped, without new evaluator calls. Each report row lists its
+`catalog_remap` and the report records the applied revision. Only answers whose labels change need a new
+review; all other reviews stay current. A revision that changes or removes anything is ignored for frozen
+runs and applies only to new evaluation runs.
+
+**Exhausted stages.** If an evaluator stage used all its attempts without a valid output,
+`bench evaluate-v2 <experiment-id> --resume <run> --retry-exhausted` gives it one more paid attempt;
+stages with a valid output are never rerun.
+
 For v2, `bench report` writes a self-contained `report.html`, a Markdown version, `report.json`, and an
 input manifest under `results/<experiment>/reports/<revision>/`. The report includes full answers, every
 evaluation attempt (including failed outputs and retries), human validation, measured runtime and API cost,

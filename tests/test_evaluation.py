@@ -663,6 +663,20 @@ def test_evidence_check_ignores_quotation_marks_inside_a_quote_but_not_words() -
     assert [u["where"] for u in result["unverified"]] == ["reworded", "punctuation"]
 
 
+def test_evidence_check_tolerates_edge_punctuation_only() -> None:
+    from archbench.evaluation.judging import evidence_check
+
+    answer = ("It's also the most coupled to OpenAI models (Pydantic AI is the model-agnostic swap if that "
+              "matters more to you than the tooling).\n\n## 3. Letta (formerly MemGPT)")
+    quotes = [("lifted", "Pydantic AI is the model-agnostic swap if that matters more to you than the tooling."),
+              ("bracketed", "(Pydantic AI is the model-agnostic swap!)"),
+              ("name", "Letta (formerly MemGPT"),
+              ("inner", "Pydantic AI is the model-agnostic swap, if that matters"),
+              ("bare", "(.)")]
+    result = evidence_check(quotes, answer)
+    assert [u["where"] for u in result["unverified"]] == ["inner", "bare"]
+
+
 def test_review_app_requires_token_and_records_checks(env: Env) -> None:
     import threading
     import urllib.error

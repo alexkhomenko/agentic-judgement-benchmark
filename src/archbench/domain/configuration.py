@@ -7,7 +7,7 @@ from enum import StrEnum
 
 from pydantic import Field, JsonValue, model_validator
 
-from .common import Frozen
+from .common import Frozen, content_hash
 
 
 class Track(StrEnum):
@@ -69,3 +69,21 @@ class ModelConfiguration(Frozen):
         if not isinstance(setting.value, int):
             raise ValueError(f"parameter {name} is not an integer")
         return setting.value
+
+
+def candidate_key(config: ModelConfiguration) -> str:
+    """Google serving routes are alternatives for one v2 candidate; other config identities stay distinct."""
+    if config.provider == "google" and config.model.removeprefix("google/").startswith("gemini-"):
+        return "google/" + config.model.removeprefix("google/")
+    return config.key
+
+
+def candidate_input_key(config: ModelConfiguration, source_sha256: str) -> str:
+    """Google route identity and accounting do not define a benchmark candidate's inference settings."""
+    if candidate_key(config) == config.key:
+        return source_sha256
+    data = config.model_dump(mode="json", exclude={"configuration_id", "revision"})
+    data["model"] = candidate_key(config)
+    for key in ("provider_endpoint", "pricing", "timeout_s"):
+        data["adapter_options"].pop(key, None)
+    return content_hash(data)

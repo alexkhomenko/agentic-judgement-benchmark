@@ -43,6 +43,7 @@ class RetryPolicy(Frozen):
         FailureKind.TRANSIENT_TRANSPORT,
         FailureKind.RATE_LIMITED,
         FailureKind.INTERRUPTED,
+        FailureKind.EMPTY_ANSWER,  # default since 2026-11-28; frozen plans keep the list they were frozen with
     )
     selection: Literal["first_success"] = "first_success"
     # Waits (seconds) before retrying after a rate-limited attempt, one entry per wait; the last entry repeats

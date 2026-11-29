@@ -4,10 +4,12 @@
 This adapter exists for vendors whose first-party API is unavailable to us (Qwen: the Alibaba Model Studio
 account is closed; Gemini: the direct Google key's quota is too small). It reaches the SAME vendor's servers through
 OpenRouter and nothing else: `provider` in the configuration names the vendor (so the bias report attributes results
-to it), and only the routes in `ROUTES` are allowed, each the vendor's own OpenRouter provider:
+to it), and only the default routes in `ROUTES` plus explicit Google Vertex endpoints are allowed,
+each the vendor's own OpenRouter provider:
     alibaba -> `alibaba` ("Alibaba")
     google  -> `google-ai-studio` ("Google AI Studio"): the Gemini Developer API the direct gemini adapter calls.
-               Never Vertex (`google-vertex`, reported as "Google"). AI Studio also lists flex and priority tier
+               Explicit provider_endpoint: google-vertex/<region> selects Vertex (reported as "Google").
+               AI Studio and Vertex also list flex and priority tier
                endpoints; a base slug never routes to a closed-weight model's tier endpoints (provider-selection and
                service-tiers docs, read 2026-11-25), so qualification ignores them, a tier-suffixed provider_endpoint
                is rejected, and a response reporting any `service_tier` other than "default" is a failure.
@@ -116,6 +118,7 @@ adapter_options:
 
 from __future__ import annotations
 
+import base64
 import copy
 import json
 import re
@@ -152,10 +155,20 @@ class Route:
 
 # configuration `provider` (the vendor) -> the vendor's own OpenRouter provider. Never a third-party host.
 # Google AI Studio is the Gemini Developer API (generativelanguage.googleapis.com), the service the direct gemini
-# adapter calls; Vertex AI ("Google", google-vertex/*) is excluded. Slugs and names from
+# adapter calls; Vertex AI ("Google", google-vertex/*) is an explicit opt-in. Slugs and names from
 # /api/v1/models/google/<model>/endpoints, read 2026-11-25.
 ROUTES = {"alibaba": Route(slug="alibaba", name="Alibaba"),
           "google": Route(slug="google-ai-studio", name="Google AI Studio")}
+GOOGLE_VERTEX_ROUTE = Route(slug="google-vertex", name="Google")
+
+
+def _route_for(config: ModelConfiguration) -> Route | None:
+    """Preserve the default vendor route; Vertex requires an explicit Google endpoint pin."""
+    endpoint = config.adapter_options.get("provider_endpoint")
+    if config.provider == "google" and isinstance(endpoint, str) and endpoint.startswith("google-vertex/"):
+        return GOOGLE_VERTEX_ROUTE
+    return ROUTES.get(config.provider)
+
 
 OPENAI_CHAT_BODY = "openai-chat"  # the vendor receives an OpenAI-style chat body (Alibaba)
 GEMINI_BODY = "gemini-generate-content"  # the vendor receives a Gemini generateContent body (Google)
@@ -283,7 +296,7 @@ class OpenRouterAdapter:
                      ) -> tuple[QualificationCheck, int | None]:
         """The model's OpenRouter endpoints: exactly one from the vendor, serving `upstream_model`, with enough
         context and output, every sent parameter supported, and the configured prices."""
-        route = ROUTES.get(config.provider)
+        route = _route_for(config)
         endpoint_model = config.adapter_options.get("endpoint_model")
         if route is None or ":" in config.model:
             return QualificationCheck(name="model_identity", passed=False, detail="no allowed route"), None
@@ -524,7 +537,7 @@ class OpenRouterAdapter:
         max_tokens = explicit(config, "max_output_tokens")
         if not isinstance(max_tokens, int):
             raise AdapterError(FailureKind.INVALID_STATE, "max_output_tokens must be an explicit integer")
-        route = ROUTES.get(config.provider)
+        route = _route_for(config)
         if route is None or ":" in config.model:
             raise AdapterError(FailureKind.INVALID_STATE,
                                f"no OpenRouter route for provider {config.provider!r} and model {config.model!r}")
@@ -640,7 +653,8 @@ class OpenRouterAdapter:
         if data.get("model") != config.model:
             return failure(FailureKind.PROVIDER_ERROR,
                            {"type": "model_mismatch", "requested": config.model, "served": data.get("model")})
-        route = ROUTES[config.provider]
+        route = _route_for(config)
+        assert route is not None
         served = _served_provider(data)
         if served != route.name:
             return failure(FailureKind.PROVIDER_ERROR, {"type": "provider_mismatch", "expected": route.name,
@@ -827,7 +841,8 @@ def _upstream_problems(config: ModelConfiguration, echo: dict[str, Any], provide
                        ) -> tuple[list[str], list[str], list[str]]:
     """Contradictions between the forwarded body and the configuration, forwarded keys nothing accounts for, and
     notes on how hidden values were verified."""
-    route = ROUTES[config.provider]
+    route = _route_for(config)
+    assert route is not None
     problems: list[str] = []
     if provider is not None and str(provider) != route.name:
         problems.append(f"forwarded to {provider!r}, not {route.name!r}")
@@ -927,7 +942,8 @@ def _gemini_upstream_problems(config: ModelConfiguration, echo: dict[str, Any], 
     """The Google counterpart of _upstream_problems, for a forwarded generateContent body: contradictions, the
     forwarded values nothing accounts for (dotted paths -> values), and notes. Pins in upstream_expect are dotted
     paths into the body, e.g. generationConfig.thinkingConfig.includeThoughts."""
-    route = ROUTES[config.provider]
+    route = _route_for(config)
+    assert route is not None
     problems: list[str] = []
     notes: list[str] = []
     unverified: dict[str, Any] = {}
@@ -940,7 +956,7 @@ def _gemini_upstream_problems(config: ModelConfiguration, echo: dict[str, Any], 
     model = echo.get("model")
     if model is None:
         # generateContent names the model in the URL, which the echo does not show (seen 2026-11-25). The model is
-        # proven instead by the routing metadata every call must carry: Google AI Studio and the configured dated
+        # proven instead by the routing metadata every call must carry: the selected Google service and dated
         # endpoint label (checked in model_identity and on every response).
         notes.append("model id not in the forwarded body (Gemini puts it in the URL); identified by the pinned "
                      f"endpoint {config.adapter_options.get('endpoint_model')!r}")
@@ -973,7 +989,10 @@ def _gemini_upstream_problems(config: ModelConfiguration, echo: dict[str, Any], 
             problems.append(f"generationConfig.{key}={generation[key]!r} forwarded; the configuration sets none")
     problems.extend(_gemini_thinking_problems(config, generation, explained, unverified, notes))
     problems.extend(_gemini_tool_problems(config, echo, explained, unverified, notes))
-    replay, hidden_signature = _gemini_replay_problem(echo, returned)
+    if any(_gemini_signature_payload(config, sig) != sig for sig in _signatures(returned)):
+        notes.append("OpenRouter endpoint-routing metadata suffix removed for signature comparison only; "
+                     "the complete returned signature is replayed to OpenRouter")
+    replay, hidden_signature = _gemini_replay_problem(config, echo, returned)
     if replay is not None:
         problems.append(replay)
     if hidden_signature is not None:
@@ -1054,7 +1073,26 @@ def _gemini_tool_problems(config: ModelConfiguration, echo: dict[str, Any], expl
     return problems
 
 
-def _gemini_replay_problem(echo: dict[str, Any], returned: dict[str, Any]) -> tuple[str | None, Any]:
+def _gemini_signature_payload(config: ModelConfiguration, signature: str) -> str:
+    """Observed 2026-11-25: Vertex responses append .base64url({endpoint_slug: model|route}) to the signature.
+
+    OpenRouter removes that routing envelope before forwarding. Compare the complete original signature
+    only when the decoded envelope exactly names our pinned model and endpoint; replay remains untouched.
+    """
+    raw, separator, suffix = signature.partition(".")
+    route = _route_for(config)
+    if not separator or not raw or route != GOOGLE_VERTEX_ROUTE:
+        return signature
+    try:
+        envelope = json.loads(base64.b64decode(suffix + "=" * (-len(suffix) % 4), altchars=b"-_", validate=True))
+    except (ValueError, UnicodeDecodeError):
+        return signature
+    expected = {"endpoint_slug": f"{_expected_endpoint(config)}|{_route_slug(config, route)}"}
+    return raw if envelope == expected else signature
+
+
+def _gemini_replay_problem(config: ModelConfiguration, echo: dict[str, Any],
+                           returned: dict[str, Any]) -> tuple[str | None, Any]:
     """The baseline's model turn must reach Google with the same answer text and every thought signature the
     baseline returned; forwarded thought text, if any, must be the baseline's. Returns the problem and, when the
     echo hides the signatures, the placeholder (unverifiable, not a contradiction)."""
@@ -1067,7 +1105,7 @@ def _gemini_replay_problem(echo: dict[str, Any], returned: dict[str, Any]) -> tu
     baseline = _content_text(returned)
     if answer.strip() != baseline.strip():
         return f"replayed answer forwarded as {_preview(answer)}, baseline {_preview(baseline)}", None
-    signatures = _signatures(returned)
+    signatures = [_gemini_signature_payload(config, s) for s in _signatures(returned)]
     sent = [p.get("thoughtSignature", p.get("thought_signature")) for p in parts
             if p.get("thoughtSignature", p.get("thought_signature")) is not None]
     if signatures:

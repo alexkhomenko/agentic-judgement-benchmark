@@ -1,13 +1,14 @@
-"""Campaign progress matrix: cells count answers made with the current bytes, targets and overrides apply."""
+"""Campaign progress: exact inputs, Google route aggregation, targets, and spend."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 import yaml
 
 from archbench.execution.controller import Controller
-from archbench.reporting.matrix import build_matrix, render_html
+from archbench.reporting.matrix import Spend, build_matrix, render_html
 
 from .conftest import Env
 
@@ -50,3 +51,45 @@ def test_failed_tasks_are_counted_separately(env: Env) -> None:
     data = build_matrix(env.db, env.store, env.base, targets(env, 1))
     (cell,) = data["cells"]
     assert (cell["done"], cell["failed"], cell["attempts"]) == (0, 1, 1)
+
+
+def test_google_routes_share_one_column_and_target_without_double_counting(env: Env,
+                                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    studio = env.config("google-studio", provider="google", model="google/gemini-example-1",
+                        adapter_options={"provider_endpoint": "google-ai-studio", "pricing": {"rate": 1}})
+    vertex = env.config("google-vertex", provider="google", model="google/gemini-example-1",
+                        adapter_options={"provider_endpoint": "google-vertex/global", "pricing": {"rate": 2},
+                                         "timeout_s": 900})
+    changed_data = yaml.safe_load(vertex.read_text())
+    changed_data["parameters"]["seed"] = {"state": "explicit", "value": 77}
+    changed = env.config("google-other-settings", **{k: v for k, v in changed_data.items()
+                                                    if k != "configuration_id"})
+    older = env.config("google-other-version", provider="google", model="google/gemini-example-0")
+    studio_exp = env.experiment("exp-studio", [studio], repetitions=1)
+    vertex_exp = env.experiment("exp-vertex", [vertex], repetitions=1)
+    history_exp = env.experiment("exp-history", [vertex, changed, older], repetitions=1)
+    for path in (studio_exp, vertex_exp, history_exp):
+        Controller(env.db, env.store, env.registry).run(env.plan(path))
+    history_exp.unlink()  # frozen history remains; these variants are not current campaign requirements
+    monkeypatch.setattr("archbench.reporting.matrix._attempt_cost", lambda *args: Spend(usd=1))
+    monkeypatch.setattr("archbench.reporting.matrix._evaluation_spend", lambda *args: Spend(usd=7))
+    path = targets(env, 1, [{"condition": "run-x", "model": "google-vertex@1", "target": 4}])
+    data = build_matrix(env.db, env.store, env.base, path)
+    (column,) = data["conditions"][0]["models"]
+    assert column["key"] == "google/gemini-example-1"
+    assert len(data["conditions"][0]["questions"]) == 1
+    (cell,) = data["cells"]
+    assert (cell["done"], cell["target"], cell["attempts"]) == (3, 4, 3)
+    assert cell["configuration_keys"] == ["google-studio@1", "google-vertex@1"]
+    summary = data["summary"]["run-x"]
+    assert (summary["answers"], summary["target"], summary["spent_usd"], summary["evaluation_usd"]) == (3, 4, 3, 21)
+    assert render_html(data).count("<span>gemini-example-1</span>") == 1
+    studio_exp.unlink()  # changing the selected route must still count the AI Studio answer
+    assert build_matrix(env.db, env.store, env.base, path)["cells"][0]["done"] == 3
+    current = yaml.safe_load(vertex.read_text())
+    current["parameters"]["max_output_tokens"]["value"] += 1
+    vertex.write_text(yaml.safe_dump(current))
+    assert build_matrix(env.db, env.store, env.base, path)["cells"][0]["done"] == 0
+    current["model"] = "google/gemini-example-2"
+    vertex.write_text(yaml.safe_dump(current))
+    assert build_matrix(env.db, env.store, env.base, path)["cells"][0]["done"] == 0

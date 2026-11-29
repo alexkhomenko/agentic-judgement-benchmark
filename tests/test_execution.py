@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -255,6 +257,40 @@ def test_truncated_answer_is_kept_not_regenerated(env: Env) -> None:
     assert response is not None and response.truncated and response.finish_reason == "max_output_tokens"
 
 
+def test_an_empty_answer_is_a_billed_failure_retried_as_a_new_attempt(env: Env) -> None:
+    cfg = env.config("empty", adapter_options={"empty_answers": {"1": 1}})
+    plan = env.plan(env.experiment("exp-empty", [cfg], repetitions=1))
+    summary = run(env, plan)
+    assert summary.task_status == {"succeeded": 4} and summary.attempts == 5
+    key = plan.configurations[0].configuration.key
+    tid = task_id_for(plan.experiment_id, key, 1, 1)
+    first, second = env.db.list_attempts(task_id=tid)
+    assert first.status is AttemptStatus.FAILED and first.failure_kind is FailureKind.EMPTY_ANSWER
+    assert json.loads(first.error_summary or "{}")["truncated"] is True
+    assert "final-answer.txt" in env.db.artifacts_for(first.attempt_id)  # the evidence is kept
+    response = env.db.response_for_task(tid)
+    assert response is not None and response.attempt_id == second.attempt_id and not response.truncated
+
+
+def test_an_answer_empty_on_every_attempt_fails_the_task_without_a_response(env: Env) -> None:
+    cfg = env.config("always-empty", adapter_options={"empty_answers": {"1": 9}})
+    plan = env.plan(env.experiment("exp-always-empty", [cfg], repetitions=1))
+    summary = run(env, plan)
+    assert summary.responses == 0 and summary.attempts == 3
+    assert summary.task_status == {"blocked": 3, "failed": 1}
+
+
+def test_plans_frozen_without_empty_answer_in_retry_on_keep_their_hash_and_rule(env: Env) -> None:
+    from archbench.domain.plan import ExperimentPlan
+    plan = env.plan(env.experiment("exp-retry-on", [env.config("retry-on")], repetitions=1))
+    assert FailureKind.EMPTY_ANSWER in plan.retry.retry_on
+    stored = plan.model_dump(mode="json")
+    stored["retry"]["retry_on"] = ["transient_transport", "rate_limited", "interrupted"]  # an older plan record
+    older = ExperimentPlan.model_validate(stored)
+    assert FailureKind.EMPTY_ANSWER not in older.retry.retry_on
+    assert ExperimentPlan.model_validate(older.model_dump(mode="json")).plan_sha256 == older.plan_sha256
+
+
 def test_context_overflow_rejected_before_dispatch(env: Env) -> None:
     cfg = env.config("tiny", context_limit=2000)
     plan = env.plan(env.experiment("exp-ctx", [cfg], repetitions=1), force=True)
@@ -293,3 +329,24 @@ def test_controller_lock_prevents_concurrent_runs(env: Env) -> None:
     plan = env.plan(env.experiment("exp-lock", [env.config("alpha")], repetitions=1))
     with env.store.lock(plan.experiment_id), pytest.raises(RuntimeError, match="holds the lock"):
         run(env, plan)
+
+
+def test_v2_duplicate_google_frozen_plan_is_rejected_before_any_invocation(env: Env,
+                                                                         v2_scenario: Path) -> None:
+    studio = env.config("google-studio", provider="google", model="google/gemini-example-1")
+    vertex = env.config("google-vertex", provider="google", model="google/gemini-example-1",
+                        adapter_options={"provider_endpoint": "google-vertex/global"})
+    first = env.plan(env.experiment("v2-studio", [studio], scenario=str(v2_scenario)))
+    second = env.plan(env.experiment("v2-vertex", [vertex], scenario=str(v2_scenario)))
+    bindings = first.configurations + second.configurations
+    old_duplicate = first.model_copy(update={
+        "configurations": bindings,
+        "scheduling": first.scheduling.model_copy(update={
+            "resolved_order": tuple(b.configuration.key for b in bindings)}),
+    })
+    spy = SpyAdapter()
+    with pytest.raises(ValueError, match="one configuration per model"):
+        run(env, old_duplicate, spy)
+    assert spy.calls == []
+    assert env.db.list_tasks(first.experiment_id) == []
+    assert env.db.list_attempts(experiment_id=first.experiment_id) == []

@@ -9,7 +9,7 @@ from typing import Literal
 from pydantic import Field
 
 from ..domain.common import Frozen, content_hash, utc_now
-from ..domain.configuration import ModelConfiguration, Track
+from ..domain.configuration import ModelConfiguration, Track, candidate_input_key, candidate_key
 from ..domain.plan import ConfigBinding, ExperimentPlan, FrozenFile, RetryPolicy, SchedulingPolicy
 from ..domain.records import Record, RecordKind
 from ..storage.artifacts import ArtifactStore
@@ -90,12 +90,24 @@ def compile_plan(experiment_path: Path, *, base: Path, db: Database) -> Experime
 
     bindings: list[ConfigBinding] = []
     unqualified: list[str] = []
+    groups: dict[str, list[tuple[ModelConfiguration, FrozenFile]]] = {}
     for config, frozen in loaded.configurations:
-        qualification = find_qualification(db, config.key, frozen.sha256, scenario_sha)
-        if qualification is None:
-            unqualified.append(config.key)
-            continue
-        bindings.append(ConfigBinding(configuration=config, source=frozen, qualification_id=qualification.record_id))
+        model = candidate_key(config) if scenario.scenario_id.startswith(V2_SCENARIO_PREFIX) else config.key
+        groups.setdefault(model, []).append((config, frozen))
+    for model, alternatives in groups.items():
+        if len(alternatives) > 1:
+            inputs = {candidate_input_key(config, frozen.sha256) for config, frozen in alternatives}
+            if len(inputs) != 1:
+                raise PlanError(f"v2 Google model {model} has conflicting inference settings; choose one candidate "
+                                "configuration. Only compatible serving routes can be alternatives.")
+        for config, frozen in alternatives:
+            qualification = find_qualification(db, config.key, frozen.sha256, scenario_sha)
+            if qualification is not None:
+                bindings.append(ConfigBinding(configuration=config, source=frozen,
+                                              qualification_id=qualification.record_id))
+                break  # first qualified route in listed order; one scored candidate per model/repetition
+        else:
+            unqualified.append(" or ".join(config.key for config, _ in alternatives))
     if unqualified:
         raise PlanError(
             "configurations lack a passing qualification for these exact bytes and scenario: "

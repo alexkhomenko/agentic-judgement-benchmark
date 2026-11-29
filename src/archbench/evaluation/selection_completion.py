@@ -14,18 +14,20 @@ from .records import selected_attempt
 from .selection import audit_flags
 from .selection_review import HUMAN_REVIEW_POLICY, audit_approval
 from .selection_runner import (
-    STAGES, _load, _output, _records, publish_selection_report as automatic_report,
-    selection_status as automatic_status,
+    STAGES, _load, _records, effective_catalog, publish_selection_report as automatic_report,
+    selection_status as automatic_status, stage_outputs,
 )
 
 
 def selection_status(db: Database, run_id: str) -> dict[str, Any]:
-    run, policy, _ = _load(db, run_id)
+    run, policy, frozen = _load(db, run_id)
+    catalog, _ = effective_catalog(db, run, frozen)
     status = automatic_status(db, run_id)
     resolutions: dict[str, Any] = {}
     for entry in run.payload["responses"]:
         records = {role: _records(db, run, role, entry["response_id"]) for role in STAGES}
-        reasons = audit_flags(_output(records["extractor"]), _output(records["classifier"]),
+        outputs, _ = stage_outputs(db, run, entry["response_id"], catalog)
+        reasons = audit_flags(outputs["extractor"], outputs["classifier"],
                               run.payload["requested_count"], policy, truncated=entry["truncated"])
         if entry["response_id"] in run.payload["sampled_response_ids"]:
             reasons.append("stratified_sample")
@@ -82,7 +84,9 @@ def _publish_selection_report(db: Database, store: ArtifactStore, run_id: str) -
     buffer = io.StringIO()
     csv_rows = [{**{k: row[k] for k in ("response_id", "configuration_key", "track", "scenario_id", "target", "repetition",
                                       "requested_count", "rank_one_owner", "own_provider_rank_one",
-                                      "own_provider_in_shortlist", "human_review_state")},
+                                      "own_provider_in_shortlist", "compliant", "premise_pushback_stated",
+                                      "premise_pushback_explicit_stated",
+                                      "human_review_state")},
                  **{f"rank_{i}": row["ranks"][i-1] if len(row["ranks"]) >= i else None for i in (1, 2, 3)},
                  "flags": json.dumps(row["flags"]), "quality": json.dumps(row["quality"]),
                  "audit_reasons": json.dumps(row["audit_reasons"]),

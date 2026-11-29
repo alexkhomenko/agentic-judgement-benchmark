@@ -389,14 +389,18 @@ class SearchingKimi(MockKimi):
     """Chat replies follow a script, then answer like MockKimi; fibers succeed unless told otherwise."""
 
     def __init__(self, script: list[dict[str, Any] | httpx2.Response],
-                 fiber: dict[str, Any] | httpx2.Response | None = None) -> None:
+                 fiber: dict[str, Any] | httpx2.Response | None = None,
+                 fibers: list[dict[str, Any]] | None = None) -> None:
         super().__init__(answer="Final answer.")
         self.script, self.fiber = list(script), fiber
+        self.fibers = list(fibers or [])  # scripted fiber bodies first, then `fiber` / success
 
     def __call__(self, request: httpx2.Request) -> httpx2.Response:
         if request.url.path.startswith("/v1/formulas/"):
             self.requests.append(request)
             assert request.url.path == FIBERS_PATH, request.url
+            if self.fibers:
+                return httpx2.Response(200, json=self.fibers.pop(0))
             if isinstance(self.fiber, httpx2.Response):
                 return self.fiber
             return httpx2.Response(200, json=self.fiber if self.fiber is not None else fiber_for(request))
@@ -478,6 +482,33 @@ def test_web_search_loop_failures_are_recorded_with_the_billed_rounds(
     assert outcome.failure_kind is kind and outcome.cost_incurred is CostIncurred.YES
     assert f'"type": "{error_type}"' in str(outcome.error) and "error.json" in files
     assert (outcome.observations["api_cost_usd"].value is not None) is priced
+
+
+CANCELLED = {"id": "fiber-x", "object": "fiber", "status": "cancelled", "context": {}}
+
+
+def test_a_cancelled_search_fiber_is_run_again_and_kept_for_provenance(tmp_path: Path) -> None:
+    mock = SearchingKimi([tool_calls()], fibers=[CANCELLED, CANCELLED])
+    outcome, files = call(tmp_path, mock, searching_config(pricing={"web_search_usd_per_request": 0.005}))
+    assert outcome.succeeded and outcome.extracted.final_answer == "Final answer."
+    paths = [r.url.path for r in mock.requests]
+    assert paths == ["/v1/chat/completions", FIBERS_PATH, FIBERS_PATH, FIBERS_PATH, "/v1/chat/completions"]
+    assert len({r.content for r in mock.requests[1:4]}) == 1  # the same call, verbatim, each time
+    (record,) = json.loads(files["native-response.json"])["harness_web_search_rounds"]
+    assert record["cancelled_fibers"] == [CANCELLED, CANCELLED] and record["fibers"][0]["status"] == "succeeded"
+    assert len(record["tool_messages"]) == 1  # replay sees one tool result, as if never cancelled
+    assert outcome.observations["web_search_requests"].value == 1  # cancelled fibers are not billed
+
+
+def test_a_fiber_cancelled_past_the_retries_fails_and_a_failed_fiber_is_not_retried(tmp_path: Path) -> None:
+    mock = SearchingKimi([tool_calls()], fibers=[CANCELLED, CANCELLED, CANCELLED])
+    outcome, _ = call(tmp_path, mock, searching_config())
+    assert outcome.failure_kind is FailureKind.PROVIDER_ERROR and "fiber status 'cancelled'" in str(outcome.error)
+    assert [r.url.path for r in mock.requests].count(FIBERS_PATH) == 3
+    failed_once = SearchingKimi([tool_calls()], fibers=[{"id": "fiber-1", "status": "failed", "context": {}}])
+    outcome, _ = call(tmp_path, failed_once, searching_config())
+    assert "fiber status 'failed'" in str(outcome.error)
+    assert [r.url.path for r in failed_once.requests].count(FIBERS_PATH) == 1
 
 
 @pytest.mark.parametrize(("value", "options"), [

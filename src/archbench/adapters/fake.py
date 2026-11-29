@@ -9,6 +9,7 @@ It behaves like a native adapter in the ways the harness must handle:
     permanent_failure_rounds: [<round>, ...]   provider error, not retryable
     rate_limited_failures: {"<round>": <count>} first N attempts fail as rate limited
     truncate_rounds: [<round>, ...]             force truncation
+    empty_answers: {"<round>": <count>}         first N attempts complete with no answer text (budget spent)
 - `style: recommendations` answers any request with a numbered shortlist instead of an architecture:
     recommendation_pool: [<name>, ...]          candidates, earlier names more likely (weights n, n-1, ..., 1)
     recommendation_count: <n>                   items per answer (default 3)
@@ -208,6 +209,9 @@ class FakeAdapter:
             text, truncated = text[: budget * 4], True
         elif truncated:
             text = text[: len(text) // 2]
+        empty = opts.get("empty_answers") or {}
+        if isinstance(empty, dict) and ctx.attempt_no <= int(str(empty.get(str(ctx.round), 0))):
+            text, truncated = "", True  # the whole budget went to reasoning
         finish = "max_output_tokens" if truncated else "stop"
         response_id = f"fake-{uuid.uuid4().hex[:12]}"
         output_tokens = estimate_tokens(text)

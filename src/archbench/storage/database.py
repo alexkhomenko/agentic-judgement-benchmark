@@ -205,6 +205,12 @@ class Database:
         rows = self._conn.execute(f"SELECT * FROM records{clauses} ORDER BY created_at, rowid", params).fetchall()
         return [_record(r) for r in rows]
 
+    def record_ids(self, *, kind: RecordKind, subject_id: str | None = None) -> list[str]:
+        """Ids in list_records order, without loading payloads (for callers that cache immutable records)."""
+        clauses, params = _filters(kind=kind.value, subject_id=subject_id)
+        rows = self._conn.execute(f"SELECT record_id FROM records{clauses} ORDER BY created_at, rowid", params)
+        return [r["record_id"] for r in rows.fetchall()]
+
     # ----- tasks (operational) ---------------------------------------------------------------------
 
     def ensure_tasks(self, tasks: Iterable[ResponseTask]) -> None:

@@ -35,7 +35,7 @@ Configuration parameters (all others are rejected at qualification):
     web_search         explicit or omitted  -> tools: [value] (the server tool, sent verbatim:
                                                {type: web_search_20250305, name: web_search})
 adapter_options:
-    pause_turn_max_resumes: 3 (default)   resumes of a paused server search loop before it counts as incomplete
+    pause_turn_max_resumes: 8 (default)   resumes of a paused server search loop before it counts as incomplete
     base_url: https://api.minimax.io/anthropic (default; mainland: https://api.minimax.cn/anthropic)
     timeout_s: 900 (default; MiniMax documents no non-streaming limit)
     pricing: {region, input_usd_per_mtok, cache_read_usd_per_mtok, cache_write_usd_per_mtok?,
@@ -51,7 +51,7 @@ when present, else the number of `server_tool_use` blocks named web_search. Mini
 $0.01 per request (https://platform.minimax.io/docs/pricing/overview, Server Tools), read here as per search.
 `stop_reason: pause_turn` (the server search loop reached its limit before a final answer) is resumed as the
 Anthropic protocol documents: the same request is sent again with the paused assistant content appended (no extra
-user message), up to `adapter_options.pause_turn_max_resumes` times (default 3); still paused after that is an
+user message), up to `adapter_options.pause_turn_max_resumes` times (default 8); still paused after that is an
 incomplete failure. A resumed turn's native response is the last body with `content` holding the whole assistant
 content and `usage` summed over every call, the earlier raw bodies under `harness_pause_turns`; searches are
 counted per call and summed. The final answer is the text blocks only, which include any lead-in text written before a search;
@@ -97,7 +97,9 @@ EFFORTS = ("low", "medium", "high", "xhigh", "max")
 SUPPORTED_PARAMETERS = frozenset({"max_output_tokens", "effort", "thinking", "web_search"})
 CONTENT_TYPES = frozenset({"text", "thinking"})
 SEARCH_CONTENT_TYPES = CONTENT_TYPES | {"server_tool_use", "web_search_tool_result"}
-DEFAULT_PAUSE_RESUMES = 3
+# Raised from 3 on 2026-11-26: MiniMax search answers failed 4 times still paused after 3 resumes. A harness
+# tolerance like timeout_s; candidate config bytes (and so progress cells) are unchanged.
+DEFAULT_PAUSE_RESUMES = 8
 REQUEST_ID_HEADERS = ("trace-id",)  # equals the error body's request_id (seen 2026-11-16); else the response `id`
 # base_resp.status_code values from MiniMax's error-code table.
 BASE_RESP_FAILURES = {
