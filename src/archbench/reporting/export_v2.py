@@ -84,6 +84,8 @@ class ExportConfig(Frozen):
     # Response formats to export; omitted, every format asked is exported. Questions in other formats are left out of
     # every file (grid, answers, scenarios, rankings), so the site shows the same question set for every scenario.
     formats: list[Literal["pick-one", "top-three"]] | None = None
+    # Official page per catalog item id (display only, kept out of the catalog so links never touch an evaluation).
+    links: str | None = None
 
     @model_validator(mode="after")
     def _one_name_per_run(self) -> ExportConfig:
@@ -116,6 +118,26 @@ class ExportResult:
 
 def load_export_config(path: Path) -> ExportConfig:
     return ExportConfig.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+
+
+def load_links(path: Path, catalog: SelectionCatalog) -> tuple[dict[str, str], list[str]]:
+    """Item id -> official https URL; warnings for ids the catalog does not have."""
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    if not isinstance(raw, dict):
+        raise ValueError(f"{path}: expected a mapping of catalog item id to URL")
+    known = {item.id for item in catalog.items}
+    links: dict[str, str] = {}
+    warnings: list[str] = []
+    for item_id, url in raw.items():
+        if url is None:  # deliberately no official page
+            continue
+        if not isinstance(url, str) or not url.startswith("https://"):
+            raise ValueError(f"{path}: {item_id}: link must be an https URL, got {url!r}")
+        if item_id not in known:
+            warnings.append(f"link for {item_id}, which the catalog does not have; skipped")
+            continue
+        links[item_id] = url
+    return links, warnings
 
 
 def _question(scenario_id: str) -> str:
@@ -243,6 +265,10 @@ def build_export(db: Database, store: ArtifactStore, project: Path, config_path:
     matrix = build_matrix(db, store, project, project / cfg.targets_file)
     result = ExportResult(files={})
     names = _Models(catalog)
+    links: dict[str, str] = {}
+    if cfg.links:
+        links, link_warnings = load_links(project / cfg.links, catalog)
+        result.warnings.extend(link_warnings)
 
     # Scenario questions and the configurations each run asks about, from the current run definitions.
     questions: dict[str, dict[str, Any]] = {}
@@ -392,7 +418,8 @@ def build_export(db: Database, store: ArtifactStore, project: Path, config_path:
         configs = sorted(card["configurations"].values(), key=lambda c: c["key"])
         if not configs:  # never answered yet: show what the run definitions would use
             continue
-        model_cards.append({**card, "runs": sorted(card["runs"]), "configurations": configs})
+        model_cards.append({**card, "url": links.get(f"model-{card['id']}"), "runs": sorted(card["runs"]),
+                            "configurations": configs})
 
     files: dict[str, Any] = {
         "grid.json": grid,
@@ -400,7 +427,7 @@ def build_export(db: Database, store: ArtifactStore, project: Path, config_path:
         "models.json": model_cards,
         "catalog.json": {"revision": catalog.revision,
                          "items": {i.id: {"name": i.name, "target": i.target, "owner": i.provider,
-                                          "granularity": granularity(i.id)}
+                                          "granularity": granularity(i.id), "url": links.get(i.id)}
                                    for i in sorted(catalog.items, key=lambda i: i.id)}},
         "rankings.json": rankings,
     }

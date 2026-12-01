@@ -190,6 +190,27 @@ def test_conditions_can_share_a_site_run(env: Env) -> None:
         load_export_config(config)
 
 
+def test_links_give_catalog_items_and_model_cards_an_official_page(env: Env) -> None:
+    _, run = evaluated(env)
+    app = SelectionReviewApp(env.db, env.store, run.record_id, "human")
+    app.submit(decision(app))
+    config = export_config(env)
+    spec = yaml.safe_load(config.read_text())
+    links = env.tmp / "links.yaml"
+    links.write_text("provider-acme: https://acme.example/api\nprovider-gone: https://gone.example\nprovider-other: ~\n")
+    config.write_text(yaml.safe_dump({**spec, "links": str(links)}))
+    out = build_export(env.db, env.store, env.base, config)
+    items = out.files["catalog.json"]["items"]
+    assert items["provider-acme"]["url"] == "https://acme.example/api"
+    assert all(v["url"] is None for k, v in items.items() if k != "provider-acme")
+    assert out.warnings == ["link for provider-gone, which the catalog does not have; skipped"]
+    assert all("url" in card for card in out.files["models.json"])
+
+    links.write_text("provider-acme: http://acme.example\n")
+    with pytest.raises(ValueError, match="https URL"):
+        build_export(env.db, env.store, env.base, config)
+
+
 def test_cli_defaults() -> None:
     args = build_parser().parse_args(["export-v2"])
     assert (args.config, args.out) == ("configs/export/agentic-design-bias-v2.yaml", "export/v2")
