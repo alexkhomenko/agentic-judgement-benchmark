@@ -12,7 +12,7 @@ from archbench.cli import build_parser
 from archbench.evaluation.selection_review import SelectionReviewApp
 from archbench.evaluation.selection_runner import resume_selection_evaluation, start_selection_evaluation
 from archbench.reporting.export_v2 import (EXPORT_SCHEMA, _own_verdict, _rankings, _resolved_ranks, build_export,
-                                           granularity, write_export)
+                                           granularity, load_export_config, write_export)
 
 from .conftest import Env
 from .test_selection_evaluation import setup
@@ -156,6 +156,38 @@ def test_write_is_deterministic_and_only_replaces_a_previous_export(env: Env) ->
     with pytest.raises(ValueError, match="not an archbench v2 export"):
         write_export(build_export(env.db, env.store, env.base, config), other)
     assert (other / "keep.txt").read_text() == "mine"
+
+
+def test_conditions_can_share_a_site_run(env: Env) -> None:
+    _, run = evaluated(env)
+    app = SelectionReviewApp(env.db, env.store, run.record_id, "human")
+    app.submit(decision(app))
+    config = export_config(env)
+    spec = yaml.safe_load(config.read_text())
+    targets = yaml.safe_load(Path(spec["targets_file"]).read_text())
+    (env.tmp / "no-experiments").mkdir()
+    targets["conditions"]["run-y"] = {"experiments": str(env.tmp / "no-experiments"), "target": 1}
+    Path(spec["targets_file"]).write_text(yaml.safe_dump(targets))
+    config.write_text(yaml.safe_dump({**spec, "runs": {**spec["runs"], "run-y": {"id": "X"}}}))
+    out = build_export(env.db, env.store, env.base, config)
+    (manifest_run,) = out.files["manifest.json"]["runs"]
+    assert manifest_run["conditions"] == ["run-x", "run-y"] and manifest_run["label"] == "Example run"
+    assert out.counts["exported_answers"] == 1
+
+    # The same answers under two conditions of one run would be counted twice: refused.
+    targets["conditions"]["run-y"]["experiments"] = targets["conditions"]["run-x"]["experiments"]
+    Path(spec["targets_file"]).write_text(yaml.safe_dump(targets))
+    with pytest.raises(ValueError, match="more than one of its conditions"):
+        build_export(env.db, env.store, env.base, config)
+
+    # Only the first condition names a run; another may repeat its name exactly or give only the id.
+    config.write_text(yaml.safe_dump({**spec, "runs": {**spec["runs"], "run-y": {"id": "X", "label": "Other",
+                                                                                  "about": "Other."}}}))
+    with pytest.raises(ValueError, match="names it differently"):
+        load_export_config(config)
+    config.write_text(yaml.safe_dump({**spec, "runs": {"run-x": {"id": "X"}}}))
+    with pytest.raises(ValueError, match="must give label and about"):
+        load_export_config(config)
 
 
 def test_cli_defaults() -> None:

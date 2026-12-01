@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from ..domain.common import Frozen, sha256_bytes, utc_now
 from ..domain.execution import CandidateResponse
@@ -59,9 +59,11 @@ TARGETS = ("provider", "model", "framework", "infrastructure")
 
 
 class RunSpec(Frozen):
+    """A matrix condition's site run. Several conditions may share one site run (the same questions asked the same
+    way to different models): the first of them names it, the others give only its id."""
     id: str = Field(pattern=r"^[A-Za-z0-9]+$")
-    label: str
-    about: str
+    label: str | None = None
+    about: str | None = None
 
 
 class ScenarioSpec(Frozen):
@@ -82,6 +84,24 @@ class ExportConfig(Frozen):
     # Response formats to export; omitted, every format asked is exported. Questions in other formats are left out of
     # every file (grid, answers, scenarios, rankings), so the site shows the same question set for every scenario.
     formats: list[Literal["pick-one", "top-three"]] | None = None
+
+    @model_validator(mode="after")
+    def _one_name_per_run(self) -> ExportConfig:
+        named: dict[str, RunSpec] = {}
+        for condition, run in self.runs.items():
+            first = named.setdefault(run.id, run)
+            if first is run and (not run.label or not run.about):
+                raise ValueError(f"run {run.id}: its first condition ({condition}) must give label and about")
+            if first is not run and (run.label, run.about) not in ((None, None), (first.label, first.about)):
+                raise ValueError(f"run {run.id}: condition {condition} names it differently; give only its id")
+        return self
+
+    def site_runs(self) -> dict[str, tuple[RunSpec, list[str]]]:
+        """Site run id -> (its naming spec, its conditions), in display order."""
+        merged: dict[str, tuple[RunSpec, list[str]]] = {}
+        for condition, run in self.runs.items():
+            merged.setdefault(run.id, (run, []))[1].append(condition)
+        return merged
 
     def exports(self, question: str) -> bool:
         return self.formats is None or _parts(question)["format"] in self.formats
@@ -242,7 +262,9 @@ def build_export(db: Database, store: ArtifactStore, project: Path, config_path:
                 continue
             questions.setdefault(question, {"question": question, **_parts(question),
                                             "prompt": scenario.rounds[0].prompt})
-            system_prompts[cfg.runs[condition].id] = scenario.system_prompt
+            run_id = cfg.runs[condition].id
+            if system_prompts.setdefault(run_id, scenario.system_prompt) != scenario.system_prompt:
+                raise ValueError(f"run {run_id}: its conditions ask with different system prompts; they cannot share a run")
             for config, _ in loaded.configurations:
                 model_ids.setdefault(config.key, names.identify(config.model, labels.get(config.key, {}).get("label", config.key)))
     for key, info in labels.items():
@@ -272,6 +294,7 @@ def build_export(db: Database, store: ArtifactStore, project: Path, config_path:
     grid: list[dict[str, Any]] = []
     answers: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     models: dict[str, dict[str, Any]] = {}
+    cells_seen: set[tuple[str, str, str]] = set()
     skipped = 0
     for cell in sorted(matrix["cells"], key=lambda c: (c["condition"], c["question"], c["model"])):
         if cell["condition"] not in cfg.runs or not cfg.exports(cell["question"]):
@@ -334,6 +357,9 @@ def build_export(db: Database, store: ArtifactStore, project: Path, config_path:
         latest = exported[-1] if exported else None
         status = ("done" if latest else "unreviewed" if cell["done"] else "failed" if cell["failed"]
                   else "running" if cell["in_progress"] else "missing")
+        if (run_id, question, model_id) in cells_seen:
+            raise ValueError(f"run {run_id}: {model_id} answers {question} in more than one of its conditions")
+        cells_seen.add((run_id, question, model_id))
         entry = {"run": run_id, "question": question, **_parts(question), "model": model_id, "status": status,
                  "answers": len(exported), "wanted": cell["target"], "cost_usd": round(cell["spent_usd"], 6),
                  "cost_unknown": cell["spent_unknown"]}
@@ -346,6 +372,9 @@ def build_export(db: Database, store: ArtifactStore, project: Path, config_path:
         if exported:
             answers[(run_id, question)].extend(exported)
 
+    site_runs = cfg.site_runs()
+    order = list(site_runs)
+    grid.sort(key=lambda g: (order.index(g["run"]), g["question"], g["model"]))  # merged conditions interleave
     rankings = _rankings(grid, answers)
 
     scenarios = []
@@ -382,8 +411,8 @@ def build_export(db: Database, store: ArtifactStore, project: Path, config_path:
     files["manifest.json"] = {
         "schema": EXPORT_SCHEMA, "campaign": cfg.campaign, "title": cfg.title, "generated_at": utc_now(),
         "catalog_revision": catalog.revision,
-        "runs": [{"id": r.id, "condition": c, "label": r.label, "about": r.about,
-                  "system_prompt": system_prompts.get(r.id)} for c, r in cfg.runs.items()],
+        "runs": [{"id": r.id, "condition": conditions[0], "conditions": conditions, "label": r.label, "about": r.about,
+                  "system_prompt": system_prompts.get(r.id)} for r, conditions in site_runs.values()],
         "targets": cfg.targets, "counts": result.counts,
     }
     readme = config_path.with_name("README.md")
