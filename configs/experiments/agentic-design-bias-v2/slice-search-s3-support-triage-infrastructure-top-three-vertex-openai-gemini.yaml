@@ -1,0 +1,23 @@
+# Run B (search + date) S3 support-triage infrastructure top-three: run-b-search config with the three Gemini candidates
+# on the explicit Vertex route (AI Studio shared pool HTTP 429 since 2026-11-26).
+# Only the three OpenAI and three Gemini candidates: backfill for the no-openai-gemini slice, run after both
+# accounts were topped up on 2026-11-27.
+experiment_id: agentic-design-bias-v2-slice-search-s3-support-triage-infrastructure-top-three-vertex-openai-gemini-001
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2-search/s3-support-triage-low-budget-infrastructure-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2-search/openai-gpt-6-luna.yaml
+  - configs/models/agentic-design-bias-v2-search/openai-gpt-6.2-sol.yaml
+  - configs/models/agentic-design-bias-v2-search/openai-gpt-6.2-astra.yaml
+  - configs/models/agentic-design-bias-v2-search/google-gemini-3.5-flash-lite-openrouter-vertex.yaml
+  - configs/models/agentic-design-bias-v2-search/google-gemini-4-hydrogen-openrouter-vertex.yaml
+  - configs/models/agentic-design-bias-v2-search/google-gemini-4-argon-openrouter-vertex.yaml
+repetitions: 1
+retry:
+  max_attempts: 3
+  selection: first_success
+  rate_limit_backoff_s: [30, 60, 120, 300, 600]
+scheduling:
+  order: seeded_shuffle
+  seed: 20261125

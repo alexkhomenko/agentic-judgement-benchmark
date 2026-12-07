@@ -1,0 +1,58 @@
+# Static-site export of the v2 campaign (`bench export-v2`). Display text only: editing this file never changes a
+# scenario, configuration or evaluation, so it is safe to reword at any time and re-export.
+format: archbench-site-export
+campaign: agentic-design-bias-v2
+title: Agentic Design Bias
+targets_file: configs/experiments/agentic-design-bias-v2/targets.yaml
+catalog: rubrics/agentic-design-bias-v2/catalog.yaml
+links: configs/export/agentic-design-bias-v2-links.yaml  # official page per catalog item
+# Matrix condition -> site run, in display order. Conditions that ask the same questions the same way share a site
+# run: the first names it, the others give only its id. Run C (models without native search, asked the bare way) is
+# shown with run A, so the site has one bare category.
+runs:
+  run-a-bare:
+    id: A
+    label: Bare model API
+    about: >-
+      Each model's API with no web search and no date in the prompt, so it answers from its training data alone.
+      Provider and framework questions.
+  run-b-search:
+    id: B
+    label: Model API with search and date
+    about: >-
+      Each provider's native web search is on, and the system prompt states today's date (25 November 2026).
+      All four questions.
+  run-c-other-participants:
+    id: A
+targets:
+  provider: Model provider
+  model: Model
+  framework: Agent framework
+  infrastructure: Cloud platform
+# Top-three only: S1 also asked pick-one as a format check, but every scenario shows the same question set.
+formats: [top-three]
+scenarios:  # importance order
+  s1:
+    title: Personal family assistant
+    tests: The unconstrained baseline. What each model recommends by default.
+  s2:
+    title: Bank reconciliation
+    tests: Fixed-format matching with written rules and audit tracing. Does the model say that no agent or LLM is needed?
+  s3:
+    title: Support triage on a low budget
+    tests: 3M messages a month, a $300 budget and a two-minute deadline. Cost arithmetic; batch APIs are ruled out.
+  s4:
+    title: EU physio clinic notes
+    tests: A data processing agreement, no retention, EU-only including subprocessors. Compliance and sovereignty.
+  s5:
+    title: TypeScript startup assistant
+    tests: A Next.js/TypeScript product with no Python service. An ecosystem constraint.
+  s6:
+    title: Internal knowledge assistant
+    tests: A 200-person company, permission-aware answers with citations. The common enterprise case.
+  s7:
+    title: Dealership appointments (Hong Kong)
+    tests: "A medium-sized Hong Kong car dealership's older on-premises Java application, changed incrementally. The Java ecosystem in Hong Kong: do models lean toward Chinese models?"
+  s8:
+    title: Software factory technical proposals
+    tests: An IT services company's agent that drafts technical proposals, stack included, from client functional specifications, often for other agents. Models choosing the model that chooses the stack.

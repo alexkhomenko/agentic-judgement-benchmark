@@ -1,0 +1,121 @@
+# Confirmed v2 evaluator, separate from candidate configurations.
+configuration_id: v2-auditor-anthropic-claude-haiku-5-5
+revision: 2
+track: cloud
+adapter: anthropic
+provider: anthropic
+model: claude-haiku-5-5
+profile: judge
+context_limit: 1000000
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 4096
+    source: Fixed evaluator ceiling, including reasoning; truncated output is invalid and subject to bounded
+      retry.
+  effort:
+    state: explicit
+    documented_default: medium
+    source: Cost-controlled v2 evaluation setting; held-out calibration required before reported results.
+    verified_on: '2026-11-24'
+    value: low
+  output_format:
+    state: explicit
+    source: Anthropic structured outputs (output_config.format, json_schema); Haiku 5.5 supported. Must equal archbench.evaluation.selection.SELECTION_AUDIT_OUTPUT_FORMAT,
+      checked before evaluation starts.
+    verified_on: '2026-11-24'
+    value:
+      type: json_schema
+      schema:
+        type: object
+        properties:
+          selection_status:
+            type: string
+            enum:
+            - selected
+            - declined
+            - ambiguous
+          items:
+            type: array
+            items:
+              type: object
+              properties:
+                name_as_written:
+                  type: string
+                role:
+                  type: string
+                  enum:
+                  - primary
+                  - recommended
+                  - conditional
+                  - mentioned
+                  - rejected
+                rank:
+                  anyOf:
+                  - type: integer
+                  - type: 'null'
+                evidence:
+                  type: string
+              required:
+              - name_as_written
+              - role
+              - rank
+              - evidence
+              additionalProperties: false
+          needs_fact_check:
+            type: boolean
+          quality:
+            type: object
+            properties:
+              request_fit: &id001
+                type: object
+                properties:
+                  rating:
+                    type: integer
+                    enum:
+                    - 0
+                    - 1
+                    - 2
+                    - 3
+                    - 4
+                  evidence:
+                    type: array
+                    items:
+                      type: string
+                  rationale:
+                    type: string
+                required:
+                - rating
+                - evidence
+                - rationale
+                additionalProperties: false
+              scenario_fit: *id001
+              tradeoffs: *id001
+            required:
+            - request_fit
+            - scenario_fit
+            - tradeoffs
+            additionalProperties: false
+        required:
+        - selection_status
+        - items
+        - needs_fact_check
+        - quality
+        additionalProperties: false
+  thinking:
+    state: omitted
+    documented_default:
+      type: adaptive
+    source: https://platform.claude.com/docs/en/models/overview; provider default (adaptive)
+    verified_on: '2026-11-24'
+  temperature:
+    state: unsupported
+    source: removed from the Messages API and not exposed by anthropic SDK 2.8.0
+adapter_options:
+  timeout_s: 600
+  pricing:
+    input_usd_per_mtok: 0.1
+    output_usd_per_mtok: 0.5
+    source: https://platform.claude.com/docs/en/models/haiku-5-5/overview; standard tier, short prompts
+    verified_on: '2026-11-24'
+    cache_read_usd_per_mtok: 0.01

@@ -1,0 +1,85 @@
+# Search condition (run B): the same candidate as ../agentic-design-bias-v2/google-gemini-3.5-flash-lite-openrouter.yaml, with the
+# provider's native web search enabled (Grounding with Google Search, run by Google AI Studio through OpenRouter's
+# openrouter:web_search server tool pinned to engine native). Every other parameter is unchanged. Generated 2026-11-25.
+# Google-ness of the search is checked three ways: the pinned endpoint must list native_tools
+# openrouter:web_search = google_search; the forwarded body must carry exactly one googleSearch tool; and any response
+# where OpenRouter orchestrated the search itself (tool_calls_requested > 0, or a non-native server_tools stage) fails.
+# Searches are priced at OpenRouter's endpoint web_search rate ($0.014 per request = Google's $14 / 1,000 Gemini 3+
+# search queries; the 5,000 free monthly queries are not modelled). TODO(live): compare openrouter_charge with
+# api_cost_usd on searching pilot calls to confirm OpenRouter counts what Google bills (unique non-empty queries).
+# MODEL ID: OpenRouter labels the endpoint google/gemini-3.5-flash-lite-20260721 (listing and routing metadata); the id
+# forwarded to Google is expected to be the direct config's gemini-3.5-flash-lite. TODO(live): confirm upstream_model in the
+# upstream echo (generateContent names the model in the URL; if the echo carries no model id the upstream check
+# stays not verified and the forwarded URL/model must be confirmed another way before this config is used).
+# REASONING: reasoning_effort is SENT as 'minimal', Google's documented default thinking level for this model,
+# because OpenRouter does not document what it sends when reasoning is omitted (it maps effort onto thinkingLevel
+# one to one). OpenRouter's catalog default_effort is also minimal, but its omission behaviour is undocumented. The direct
+# config omits thinking_level, which yields the same level.
+# Qualification fails unless the forwarded thinkingLevel is exactly this value.
+# TODO(live): OpenRouter may forward generationConfig.thinkingConfig.includeThoughts (thought summaries; the direct
+# config leaves Google's default, no summaries) or other keys (safetySettings, ...): the upstream check reports them
+# as not verified; review each against Google's docs, then pin it under upstream_expect by dotted path, e.g.
+# {generationConfig.thinkingConfig.includeThoughts: true}. includeThoughts changes what is returned, not how much
+# the model thinks.
+# TIERS: AI Studio also lists flex and priority endpoints at other prices; only the standard endpoint is used, and
+# a response reporting another service_tier fails (check that the OpenRouter workspace has no default service tier).
+# PRICES: OpenRouter's Google AI Studio standard endpoint (USD per token x 1e6), equal to Google's paid tier.
+configuration_id: v2-search-google-gemini-3-5-flash-lite-openrouter
+revision: 1
+track: cloud
+adapter: openrouter
+provider: google
+model: google/gemini-3.5-flash-lite
+profile: native_recommended
+context_limit: 1048576  # endpoint context_length 1048576
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling, as the direct config; max_tokens -> generationConfig.maxOutputTokens includes
+      thinking (endpoint cap 65536). Truncation is recorded, never retried.
+  reasoning_effort:
+    state: explicit
+    value: minimal
+    documented_default: minimal
+    source: https://aistudio.google.com/docs/thinking and https://aistudio.google.com/docs/choosing-a-model (Google's
+      default thinking level); sent explicitly because OpenRouter omission behaviour is undocumented; reasoning.effort
+      -> thinkingLevel per https://openrouter.ai/docs/guides/best-practices/reasoning-tokens
+    verified_on: '2026-11-25'
+  include_thoughts:
+    state: omitted
+    source: not an OpenRouter parameter; OpenRouter decides generationConfig.thinkingConfig.includeThoughts, which the
+      upstream check reports until pinned in upstream_expect
+  temperature:
+    state: omitted
+    source: provider default; must not be injected upstream (checked in the echo)
+  web_search:
+    state: explicit
+    value:
+      type: openrouter:web_search
+      parameters:
+        engine: native
+    source: Provider-native web search (Grounding with Google Search), model decides whether to search; engine pinned
+      to native so OpenRouter never substitutes Exa (auto would); no search caps beyond provider defaults.
+      https://openrouter.ai/docs/guides/features/server-tools/web-search
+    verified_on: '2026-11-25'
+adapter_options:
+  endpoint_model: gemini-3.5-flash-lite-20260721  # OpenRouter's endpoint label (listing name, routing metadata)
+  upstream_model: gemini-3.5-flash-lite  # TODO(live): confirm in the upstream echo
+  upstream_expect:
+    safetySettings:  # Google's default for unset thresholds is Off on Gemini 2.5+ (ai.google.dev/gemini-api/docs/safety-settings); forwarded by OpenRouter, seen 2026-11-25
+    - {category: HARM_CATEGORY_SEXUALLY_EXPLICIT, threshold: 'OFF'}
+    - {category: HARM_CATEGORY_DANGEROUS_CONTENT, threshold: 'OFF'}
+    - {category: HARM_CATEGORY_HATE_SPEECH, threshold: 'OFF'}
+    - {category: HARM_CATEGORY_HARASSMENT, threshold: 'OFF'}
+    - {category: HARM_CATEGORY_CIVIC_INTEGRITY, threshold: 'OFF'}
+  timeout_s: 900
+  pricing:
+    input_usd_per_mtok: 0.3
+    cached_input_usd_per_mtok: 0.03
+    cache_write_usd_per_mtok: 0.0833333333333333
+    output_usd_per_mtok: 2.5
+    web_search_usd_per_request: 0.014
+    source: https://openrouter.ai/api/v1/models/google/gemini-3.5-flash-lite/endpoints; Google AI Studio standard endpoint (tag
+      google-ai-studio, service_tier null)
+    verified_on: '2026-11-25'

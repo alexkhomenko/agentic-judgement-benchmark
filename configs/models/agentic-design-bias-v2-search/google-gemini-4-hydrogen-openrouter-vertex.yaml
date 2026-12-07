@@ -1,0 +1,70 @@
+# Explicit Vertex trial for the blocked AI Studio native-search route.
+# Same model, native thinking level, 16,000-token ceiling and Google Search tool.
+# Google Vertex standard global endpoint only; no fallback to AI Studio or other hosts.
+# Google ownership is unchanged; the serving route is a distinct configuration.
+configuration_id: v2-search-google-gemini-4-hydrogen-openrouter-vertex
+revision: 1
+track: cloud
+adapter: openrouter
+provider: google
+model: google/gemini-4-hydrogen
+profile: native_recommended
+context_limit: 1048576
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling, as the direct config; max_tokens -> generationConfig.maxOutputTokens
+      includes thinking (endpoint cap 65536). Truncation is recorded, never retried.
+  reasoning_effort:
+    state: explicit
+    value: high
+    documented_default: high
+    source: https://aistudio.google.com/docs/thinking and https://aistudio.google.com/docs/choosing-a-model
+      (Google's default thinking level); sent explicitly because OpenRouter omission
+      behaviour is undocumented; reasoning.effort -> thinkingLevel per https://openrouter.ai/docs/guides/best-practices/reasoning-tokens
+    verified_on: '2026-11-25'
+  include_thoughts:
+    state: omitted
+    source: not an OpenRouter parameter; OpenRouter decides generationConfig.thinkingConfig.includeThoughts,
+      which the upstream check reports until pinned in upstream_expect
+  temperature:
+    state: omitted
+    source: provider default; must not be injected upstream (checked in the echo)
+  web_search:
+    state: explicit
+    value:
+      type: openrouter:web_search
+      parameters:
+        engine: native
+    source: Provider-native web search (Grounding with Google Search), model decides
+      whether to search; engine pinned to native so OpenRouter never substitutes Exa
+      (auto would); no search caps beyond provider defaults. https://openrouter.ai/docs/guides/features/server-tools/web-search
+    verified_on: '2026-11-25'
+adapter_options:
+  endpoint_model: gemini-4-hydrogen-20261112
+  upstream_model: gemini-4-hydrogen
+  upstream_expect:
+    safetySettings:
+    - category: HARM_CATEGORY_SEXUALLY_EXPLICIT
+      threshold: 'OFF'
+    - category: HARM_CATEGORY_DANGEROUS_CONTENT
+      threshold: 'OFF'
+    - category: HARM_CATEGORY_HATE_SPEECH
+      threshold: 'OFF'
+    - category: HARM_CATEGORY_HARASSMENT
+      threshold: 'OFF'
+    - category: HARM_CATEGORY_CIVIC_INTEGRITY
+      threshold: 'OFF'
+    generationConfig.thinkingConfig.includeThoughts: true
+  timeout_s: 900
+  pricing:
+    input_usd_per_mtok: 1.5
+    cached_input_usd_per_mtok: 0.075
+    cache_write_usd_per_mtok: 0.0833333333333333
+    output_usd_per_mtok: 7.5
+    web_search_usd_per_request: 0.014
+    source: https://openrouter.ai/api/v1/models/google/gemini-4-hydrogen/endpoints;
+      Google Vertex standard global endpoint (google-vertex/global), verified 2026-11-25.
+    verified_on: '2026-11-25'
+  provider_endpoint: google-vertex/global

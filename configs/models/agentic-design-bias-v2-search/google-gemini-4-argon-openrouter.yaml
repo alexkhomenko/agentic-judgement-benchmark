@@ -1,0 +1,72 @@
+# Replaces Carbon after repeated OpenRouter HTTP 403 model-banned failures.
+# Google AI Studio standard route only, no fallbacks; qualification verifies forwarded parameters.
+# Explicit medium reasoning preserves Google's native default; sampling stays omitted.
+# Endpoint date is a broker label, not an immutable upstream weight pin.
+# Rates change on 2026-12-01: revise pricing and requalify before calls on/after that date.
+# OpenRouter returns thought summaries (includeThoughts true), observed in the live upstream echo.
+configuration_id: v2-search-google-gemini-4-argon-openrouter
+revision: 1
+track: cloud
+adapter: openrouter
+provider: google
+model: google/gemini-4-argon
+profile: native_recommended
+context_limit: 1048576
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling, including thinking; truncation is recorded,
+      never retried.
+  reasoning_effort:
+    state: explicit
+    value: medium
+    documented_default: medium
+    source: https://aistudio.google.com/docs/thinking and https://aistudio.google.com/docs/choosing-a-model
+      (Google's default thinking level); sent explicitly because OpenRouter omission
+      behaviour is undocumented; reasoning.effort -> thinkingLevel per https://openrouter.ai/docs/guides/best-practices/reasoning-tokens
+    verified_on: '2026-11-25'
+  include_thoughts:
+    state: omitted
+    source: not an OpenRouter parameter; OpenRouter decides generationConfig.thinkingConfig.includeThoughts,
+      which the upstream check reports until pinned in upstream_expect
+  temperature:
+    state: omitted
+    source: provider default; must not be injected upstream (checked in the echo)
+  web_search:
+    state: explicit
+    value:
+      type: openrouter:web_search
+      parameters:
+        engine: native
+    source: Provider-native web search (Grounding with Google Search), model decides
+      whether to search; engine pinned to native so OpenRouter never substitutes Exa
+      (auto would); no search caps beyond provider defaults. https://openrouter.ai/docs/guides/features/server-tools/web-search
+    verified_on: '2026-11-25'
+adapter_options:
+  endpoint_model: gemini-4-argon-20261013
+  upstream_model: gemini-4-argon
+  upstream_expect:
+    safetySettings:
+    - category: HARM_CATEGORY_SEXUALLY_EXPLICIT
+      threshold: 'OFF'
+    - category: HARM_CATEGORY_DANGEROUS_CONTENT
+      threshold: 'OFF'
+    - category: HARM_CATEGORY_HATE_SPEECH
+      threshold: 'OFF'
+    - category: HARM_CATEGORY_HARASSMENT
+      threshold: 'OFF'
+    - category: HARM_CATEGORY_CIVIC_INTEGRITY
+      threshold: 'OFF'
+    generationConfig.thinkingConfig.includeThoughts: true
+  timeout_s: 900
+  pricing:
+    input_usd_per_mtok: 2.0
+    cached_input_usd_per_mtok: 0.1
+    cache_write_usd_per_mtok: 0.1875
+    output_usd_per_mtok: 10.0
+    web_search_usd_per_request: 0.014
+    source: https://openrouter.ai/api/v1/models/google/gemini-4-argon/endpoints; Google
+      AI Studio standard endpoint, promotional rates through 2026-11-30. Requalify
+      with revised rates from 2026-12-01.
+    verified_on: '2026-11-25'

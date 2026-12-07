@@ -1,0 +1,13 @@
+# Same one-answer protocol as the Grok S1 slice, with Claude Sonnet 5.5, on the S1 personal family model top-three question.
+experiment_id: agentic-design-bias-v2-slice-anthropic-sonnet-s1-model-top-three-001
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2/s1-personal-family-model-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2/anthropic-claude-sonnet-5-5.yaml
+repetitions: 1
+retry:
+  max_attempts: 1
+  selection: first_success
+scheduling:
+  order: as_listed

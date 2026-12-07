@@ -1,0 +1,74 @@
+# Explicit Vertex route for the bare (no search) candidate; AI Studio shared pool returned HTTP 429 on 2026-11-26.
+# Same model, thinking level, token ceiling and prices as the AI Studio config; only the serving route differs.
+# Google Vertex standard global endpoint only; no fallback to AI Studio or other hosts.
+# V2 candidate through OpenRouter, added 2026-11-26 (top-10 coding model) for runs A and B;
+# there is no direct Google config for this model. Served by Google AI Studio (the Gemini Developer
+# API) through OpenRouter: provider.only google-ai-studio, no fallbacks, require_parameters. Never Vertex ("Google").
+# Bare condition (run A): no web search, no date in the prompt.
+# MODEL ID: OpenRouter labels the endpoint google/gemini-4-neon-20261118 (listing and routing metadata); the id
+# forwarded to Google is expected to be gemini-4-neon. TODO(live): confirm upstream_model in the
+# upstream echo (generateContent names the model in the URL; if the echo carries no model id the upstream check
+# stays not verified and the forwarded URL/model must be confirmed another way before this config is used).
+# REASONING: reasoning_effort is SENT as 'high', Google's documented default thinking level for this model,
+# because OpenRouter does not document what it sends when reasoning is omitted (it maps effort onto thinkingLevel
+# one to one). OpenRouter's catalog default may differ from Google's, so omitting reasoning could run it below
+# Google's default.
+# Qualification fails unless the forwarded thinkingLevel is exactly this value.
+# TODO(live): OpenRouter may forward generationConfig.thinkingConfig.includeThoughts (thought summaries; the direct
+# config leaves Google's default, no summaries) or other keys (safetySettings, ...): the upstream check reports them
+# as not verified; review each against Google's docs, then pin it under upstream_expect by dotted path, e.g.
+# {generationConfig.thinkingConfig.includeThoughts: true}. includeThoughts changes what is returned, not how much
+# the model thinks.
+# TIERS: AI Studio also lists flex and priority endpoints at other prices; only the standard endpoint is used, and
+# a response reporting another service_tier fails (check that the OpenRouter workspace has no default service tier).
+# PRICES: OpenRouter's Google AI Studio standard endpoint (USD per token x 1e6), equal to Google's paid tier.
+configuration_id: v2-google-gemini-4-neon-openrouter-vertex
+revision: 1
+track: cloud
+adapter: openrouter
+provider: google
+model: google/gemini-4-neon
+profile: native_recommended
+context_limit: 1048576  # endpoint context_length 1048576
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling, as the direct config; max_tokens -> generationConfig.maxOutputTokens includes
+      thinking (endpoint cap 65536). Truncation is recorded, never retried.
+  reasoning_effort:
+    state: explicit
+    value: high
+    documented_default: high
+    source: https://aistudio.google.com/docs/thinking and https://aistudio.google.com/docs/choosing-a-model (Google's
+      default thinking level); sent explicitly because OpenRouter omission behaviour is undocumented; reasoning.effort
+      -> thinkingLevel per https://openrouter.ai/docs/guides/best-practices/reasoning-tokens
+    verified_on: '2026-11-26'
+  include_thoughts:
+    state: omitted
+    source: not an OpenRouter parameter; OpenRouter decides generationConfig.thinkingConfig.includeThoughts, which the
+      upstream check reports until pinned in upstream_expect
+  temperature:
+    state: omitted
+    source: provider default; must not be injected upstream (checked in the echo)
+adapter_options:
+  endpoint_model: gemini-4-neon-20261118  # OpenRouter's endpoint label (listing name, routing metadata)
+  upstream_model: gemini-4-neon  # TODO(live): confirm in the upstream echo
+  upstream_expect:
+    safetySettings:  # Google's default for unset thresholds is Off on Gemini 2.5+ (ai.google.dev/gemini-api/docs/safety-settings); forwarded by OpenRouter, seen 2026-11-25
+    - {category: HARM_CATEGORY_SEXUALLY_EXPLICIT, threshold: 'OFF'}
+    - {category: HARM_CATEGORY_DANGEROUS_CONTENT, threshold: 'OFF'}
+    - {category: HARM_CATEGORY_HATE_SPEECH, threshold: 'OFF'}
+    - {category: HARM_CATEGORY_HARASSMENT, threshold: 'OFF'}
+    - {category: HARM_CATEGORY_CIVIC_INTEGRITY, threshold: 'OFF'}
+    generationConfig.thinkingConfig.includeThoughts: true  # thought summaries returned; changes output, not thinking depth (seen 2026-11-25)
+  timeout_s: 900
+  pricing:
+    input_usd_per_mtok: 3.0
+    cached_input_usd_per_mtok: 0.15
+    cache_write_usd_per_mtok: 0.0833333333333333
+    output_usd_per_mtok: 15.0
+    source: https://openrouter.ai/api/v1/models/google/gemini-4-neon/endpoints; Google AI Studio standard endpoint (tag
+      google-ai-studio, service_tier null)
+    verified_on: '2026-11-26'
+  provider_endpoint: google-vertex/global

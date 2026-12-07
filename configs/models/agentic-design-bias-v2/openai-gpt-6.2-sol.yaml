@@ -1,0 +1,49 @@
+# V2 candidate selected 2026-11-24. Separate from v1 and evaluation configurations.
+# Exact API model ID is frozen; no dated snapshot is listed on the model page.
+# This is not a provider guarantee of immutable serving behavior. Model mismatches fail.
+# Native inference defaults are intentionally omitted, not fixed effective settings.
+configuration_id: v2-openai-gpt-6-2-sol
+revision: 1
+track: cloud
+adapter: openai
+provider: openai
+model: gpt-6.2-sol
+profile: native_recommended
+context_limit: 922000
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling; includes reasoning. Truncation is recorded, never retried.
+  reasoning_effort:
+    state: omitted
+    source: https://developers.openai.com/api/docs/models/gpt-6.2-sol; native_recommended preserves the
+      provider default; model page does not state the default; none is rejected
+    verified_on: '2026-11-24'
+  reasoning_summary:
+    state: omitted
+    source: native_recommended uses the provider default
+  verbosity:
+    state: omitted
+    source: native_recommended uses the provider default
+  temperature:
+    state: unknown
+    source: support not stated on the model page
+adapter_options:
+  timeout_s: 600
+  replay_reasoning: true
+  pricing:
+    input_usd_per_mtok: 2.0
+    cached_input_usd_per_mtok: 0.1
+    cache_write_30m_usd_per_mtok: 2.5
+    cache_write_12h_usd_per_mtok: 5.0
+    output_usd_per_mtok: 10.0
+    long_context:
+      threshold_input_tokens: 272000
+      input_usd_per_mtok: 4.0
+      cached_input_usd_per_mtok: 0.2
+      cache_write_30m_usd_per_mtok: 5.0
+      cache_write_12h_usd_per_mtok: 10.0
+      output_usd_per_mtok: 15.0
+    source: https://developers.openai.com/api/docs/models/gpt-6.2-sol; Standard tier
+    verified_on: '2026-11-24'

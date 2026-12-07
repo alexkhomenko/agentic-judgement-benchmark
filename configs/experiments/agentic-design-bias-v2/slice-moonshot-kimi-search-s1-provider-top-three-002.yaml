@@ -1,0 +1,14 @@
+# Search-condition pilot: Kimi K3.1 Pro with Moonshot's web-search formula and the dated system prompt,
+# on the S1 personal family provider top-three question. One answer. 002: rerun after the 3 RPM limit hit 001.
+experiment_id: agentic-design-bias-v2-slice-moonshot-kimi-search-s1-provider-top-three-002
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2-search/s1-personal-family-provider-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2-search/moonshot-kimi-k3.1-pro.yaml
+repetitions: 1
+retry:
+  max_attempts: 1
+  selection: first_success
+scheduling:
+  order: as_listed

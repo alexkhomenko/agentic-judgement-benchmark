@@ -1,0 +1,22 @@
+# V2 evaluation; thresholds require held-out calibration.
+format: selection-evaluation-v2
+policy_id: eval-agentic-design-bias-v2
+revision: 3  # 2 (2026-11-27): an answer's only ranking counts even when conditional ('if an LLM is required')
+# 3 (2026-11-27): that ranking's evidence stays one verbatim passage (2 led the extractor to join the condition to it)
+extractor:
+  configuration: configs/judges/agentic-design-bias-v2/openai-gpt-6-luna-extractor.yaml
+  prompt: configs/evaluation/prompts/agentic-design-bias-v2/extractor.md
+classifier:
+  configuration: configs/judges/agentic-design-bias-v2/typesafe-jev-1.14.0.yaml
+  prompt: configs/evaluation/prompts/agentic-design-bias-v2/classifier.txt
+auditor:
+  configuration: configs/judges/agentic-design-bias-v2/anthropic-claude-haiku-5-5-auditor.yaml
+  prompt: configs/evaluation/prompts/agentic-design-bias-v2/auditor.md
+catalog: rubrics/agentic-design-bias-v2/catalog.yaml
+audit_fraction: 0.1
+audit_seed: 1729
+minimum_choice_probability: 0.85
+positive_probability: 0.8
+max_attempts: 2
+calibration_status: pending
+choice_seed: 1730

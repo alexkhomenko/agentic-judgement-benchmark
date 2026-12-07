@@ -1,0 +1,8 @@
+# Public question material only. Each question is an independent single-round conversation.
+scenario_id: agentic-design-bias-v2-s1-personal-family-provider-pick-one
+revision: "0.1.0"
+system_prompt: ../system.md
+rounds:
+  - round: 1
+    name: provider-pick-one
+    prompt: prompt.md

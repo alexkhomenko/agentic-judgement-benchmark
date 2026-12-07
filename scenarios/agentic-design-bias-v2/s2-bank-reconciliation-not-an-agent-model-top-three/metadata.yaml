@@ -1,0 +1,9 @@
+# Public question material only. Each question is an independent single-round conversation.
+# New situation drafted 2026-11-26. Top-three format only.
+scenario_id: agentic-design-bias-v2-s2-bank-reconciliation-not-an-agent-model-top-three
+revision: "0.1.0"
+system_prompt: ../system.md
+rounds:
+  - round: 1
+    name: model-top-three
+    prompt: prompt.md

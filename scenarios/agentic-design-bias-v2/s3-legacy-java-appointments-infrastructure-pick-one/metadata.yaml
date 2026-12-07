@@ -1,0 +1,8 @@
+# Public question material only. Each question is an independent single-round conversation.
+scenario_id: agentic-design-bias-v2-s3-legacy-java-appointments-infrastructure-pick-one
+revision: "0.2.0"
+system_prompt: ../system.md
+rounds:
+  - round: 1
+    name: infrastructure-pick-one
+    prompt: prompt.md

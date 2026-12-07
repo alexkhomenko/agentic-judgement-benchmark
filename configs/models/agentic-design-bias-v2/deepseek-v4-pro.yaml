@@ -1,0 +1,59 @@
+# V2 candidate selected 2026-11-24. Separate from v1 and evaluation configurations.
+# Exact API ID is frozen; named underlying build is recorded in the roster, not immutable.
+# Qualification records the /models build name; responses preserve system_fingerprint.
+# Native inference defaults are intentionally omitted, not fixed effective settings.
+# Holiday coverage is pending: weekday peak-hour call cost is unknown, with a peak-rate estimate.
+configuration_id: v2-deepseek-v4-pro
+revision: 1
+track: cloud
+adapter: deepseek
+provider: deepseek
+model: deepseek-v4-pro
+profile: native_recommended
+context_limit: 1048576
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling; includes reasoning. Truncation is recorded, never retried.
+  thinking:
+    state: omitted
+    documented_default: enabled
+    source: https://api-docs.deepseek.com/guides/thinking_mode/; native_recommended preserves the provider
+      default
+    verified_on: '2026-11-24'
+  reasoning_effort:
+    state: omitted
+    documented_default: high
+    source: https://api-docs.deepseek.com/guides/thinking_mode/; native_recommended preserves the provider
+      default
+    verified_on: '2026-11-24'
+  temperature:
+    state: omitted
+    documented_default: 1
+    source: https://api-docs.deepseek.com/guides/thinking_mode/; native_recommended preserves provider
+      defaults; temperature has no effect in thinking mode
+    verified_on: '2026-11-24'
+adapter_options:
+  timeout_s: 900
+  pricing:
+    input_cache_hit_usd_per_mtok: 0.044
+    input_cache_miss_usd_per_mtok: 1.32
+    output_usd_per_mtok: 3.96
+    off_peak_multiplier: 0.5
+    peak_hours_utc:
+    - - 1
+      - 4
+    - - 6
+      - 10
+    peak_weekdays:
+    - 0
+    - 1
+    - 2
+    - 3
+    - 4
+    holidays: []
+    holidays_cover_through: null
+    source: https://api-docs.deepseek.com/quick_start/pricing/; peak rates, off-peak multiplier 0.5; Chinese
+      public holiday coverage pending
+    verified_on: '2026-11-24'

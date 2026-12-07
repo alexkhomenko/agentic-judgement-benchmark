@@ -1,0 +1,45 @@
+# Search condition (run B): the same candidate as ../agentic-design-bias-v2/xai-grok-4.3.yaml, with the provider's
+# native web search enabled. Every other parameter is unchanged. Generated 2026-11-25.
+configuration_id: v2-search-xai-grok-4-3
+revision: 1
+track: cloud
+adapter: xai
+provider: xai
+model: grok-4.3
+profile: native_recommended
+context_limit: 1000000
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling; xAI counts visible output only, excluding reasoning. Truncation is recorded, never
+      retried.
+  reasoning_effort:
+    state: omitted
+    documented_default: low
+    source: https://docs.x.ai/developers/models/grok-4.3.md; native_recommended preserves the provider default
+    verified_on: '2026-11-24'
+  temperature:
+    state: omitted
+    source: provider default
+  web_search:
+    state: explicit
+    value:
+      type: web_search
+    source: Provider-native web search, model decides whether to search; no search caps beyond provider defaults. https://docs.x.ai/developers/pricing.md
+    verified_on: '2026-11-24'
+adapter_options:
+  timeout_s: 900
+  replay_reasoning: true
+  pricing:
+    input_usd_per_mtok: 1.25
+    cached_input_usd_per_mtok: 0.2
+    output_usd_per_mtok: 2.5
+    long_context:
+      threshold_input_tokens: 199999
+      input_usd_per_mtok: 2.5
+      cached_input_usd_per_mtok: 0.4
+      output_usd_per_mtok: 5.0
+    source: https://docs.x.ai/developers/models/grok-4.3.md; Standard tier; xAI also reports cost per request
+    verified_on: '2026-11-24'
+    web_search_usd_per_request: 0.005

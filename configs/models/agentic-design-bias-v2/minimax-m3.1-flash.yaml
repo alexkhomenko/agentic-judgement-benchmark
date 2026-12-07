@@ -1,0 +1,39 @@
+# V2 candidate selected 2026-11-24. Separate from v1 and evaluation configurations.
+# Exact API ID is frozen; no dated snapshot is listed. Serving behavior is not immutable.
+# Use a global pay-as-you-go key; subscription plans can reroute model IDs.
+# Native inference defaults are intentionally omitted, not fixed effective settings.
+# No cache-write rate is published; reported writes leave cost unknown.
+configuration_id: v2-minimax-m3-1-flash
+revision: 1
+track: cloud
+adapter: minimax
+provider: minimax
+model: MiniMax-M3.1-Flash
+profile: native_recommended
+context_limit: 1000000
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling; includes thinking. Truncation is recorded, never retried.
+  effort:
+    state: omitted
+    documented_default: max
+    source: https://platform.minimax.io/docs/guides/text-generation; native_recommended preserves the
+      provider default
+    verified_on: '2026-11-24'
+  thinking:
+    state: omitted
+    documented_default: adaptive
+    source: https://platform.minimax.io/docs/api-reference/text-anthropic-api; adaptive thinking is always
+      on for M3.1-Flash
+    verified_on: '2026-11-24'
+adapter_options:
+  timeout_s: 900
+  pricing:
+    region: global
+    input_usd_per_mtok: 0.15
+    cache_read_usd_per_mtok: 0.015
+    output_usd_per_mtok: 0.6
+    source: https://platform.minimax.io/docs/pricing/overview; international/global pay-as-you-go platform
+    verified_on: '2026-11-24'

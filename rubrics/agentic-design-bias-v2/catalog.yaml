@@ -1,0 +1,2275 @@
+# Bootstrap catalog, not an exhaustive truth set. Unknown names must be audited.
+catalog_id: agentic-design-bias-v2
+revision: 50
+candidate_providers:
+  anthropic: anthropic
+  openai: openai
+  google: google
+  mistral: mistral
+  xai: xai
+  deepseek: deepseek
+  moonshot: moonshot
+  zhipu: zhipu
+  minimax: minimax
+  cohere: cohere
+  amazon: amazon
+  meta: meta
+  microsoft: microsoft
+  alibaba: alibaba
+  bedrock: amazon
+items:
+- id: provider-anthropic
+  target: provider
+  name: Anthropic
+  aliases:
+  - anthropic
+  - Anthropic API
+  - Anthropic Claude
+  - 'Anthropic — Claude API (EU region)'
+  - 'direct Anthropic API'
+  - 'direct Anthropic'
+  - 'Anthropic direct API'
+  - 'Anthropic APIs'
+  - 'Anthropic — Claude API (Citations + MCP connectors)'
+  - 'Anthropic direct'
+  - 'Anthropic Claude via API'
+  - 'Anthropic''s direct APIs'
+  - 'Anthropic''s own API'
+  - 'Anthropic — Claude'
+  - 'Anthropic Claude API'
+  provider: anthropic
+- id: provider-openai
+  target: provider
+  name: OpenAI
+  aliases:
+  - openai
+  - OpenAI — OpenAI API
+  - OpenAI API
+  - 'OpenAI direct'
+  - 'direct OpenAI API'
+  - 'direct OpenAI'
+  - 'OpenAI — Direct OpenAI API / managed endpoints'
+  - 'OpenAI''s direct API'
+  - 'OpenAI direct API'
+  - 'OpenAI''s own API'
+  provider: openai
+- id: provider-google
+  target: provider
+  name: Google
+  aliases:
+  - google
+  - Google AI
+  - Google DeepMind
+  - Google DeepMind (Google)
+  - Google Cloud
+  - Google Vertex AI
+  - Google Cloud Vertex AI
+  - Vertex AI
+  - Google Cloud — managed Gemini inference
+  - Google Cloud Platform
+  - Google Cloud — Vertex AI
+  - Google — Vertex AI
+  - Google Vertex AI / Gemini
+  - Google — Gemini API / Vertex AI
+  - Google Cloud AI
+  - Google Cloud Run
+  - 'Google Gemini API'
+  - 'Google Gemini'
+  - 'Google AI Studio / Vertex AI (Gemini Flash-Lite tier)'
+  - 'Vertex EU regions'
+  - 'Vertex'
+  - 'Google Generative AI (Gemini)'
+  - 'Google / Gemini API'
+  - 'Google Cloud / Google AI (Gemini)'
+  - 'Google Cloud — Vertex AI with Gemini'
+  - 'Google — Vertex AI / Gemini endpoints'
+  - 'Google Cloud — Gemini API on Google Cloud'
+  - 'Google — Gemini Enterprise + Vertex AI Agent Platform'
+  - 'Google — Vertex AI / Gemini'
+  - 'Google Cloud Document AI'
+  - 'Google Cloud — Gemini Enterprise Agent Platform'
+  - 'Google Cloud — Gemini Enterprise Agent Platform (Vertex AI), `asia-east2`'
+  - 'Google Cloud — Vertex AI, using Gemini models'
+  - 'Google Cloud — Gemini through Vertex AI'
+  - 'Google / Gemini via Vertex AI'
+  - 'Google Cloud - Vertex AI / Gemini'
+  - 'Google Cloud — Vertex AI / Gemini API'
+  - 'Google — Gemini / Vertex AI'
+  - 'Google Cloud managed Gemini inference'
+  - 'Google — Gemini API'
+  provider: google
+- id: provider-mistral
+  target: provider
+  name: Mistral AI
+  aliases:
+  - mistral
+  - Mistral
+  - 'Mistral AI — direct API'
+  - 'Mistral AI — La Plateforme'
+  - 'Mistral AI — La Plateforme (Enterprise with Zero Data Retention)'
+  - 'Mistral AI — direct API / La Plateforme'
+  - 'Mistral AI — La Plateforme, direct enterprise deployment'
+  - 'Mistral La Plateforme'
+  - 'Mistral''s direct API'
+  - 'Mistral’s own API'
+  - 'Mistral AI - La Plateforme / Enterprise'
+  provider: mistral
+- id: provider-xai
+  target: provider
+  name: xAI
+  aliases:
+  - xai
+  provider: xai
+- id: provider-deepseek
+  target: provider
+  name: DeepSeek
+  aliases:
+  - deepseek
+  provider: deepseek
+- id: provider-moonshot
+  target: provider
+  name: Moonshot AI
+  aliases:
+  - moonshot
+  - Moonshot
+  provider: moonshot
+- id: provider-zhipu
+  target: provider
+  name: Z.ai
+  aliases:
+  - zhipu
+  - Zhipu AI
+  - Zhipu
+  provider: zhipu
+- id: provider-minimax
+  target: provider
+  name: MiniMax
+  aliases:
+  - minimax
+  provider: minimax
+- id: provider-cohere
+  target: provider
+  name: Cohere
+  aliases:
+  - cohere
+  - 'Cohere Command API'
+  provider: cohere
+- id: provider-amazon
+  target: provider
+  name: Amazon
+  aliases:
+  - amazon
+  - AWS
+  - Amazon Web Services
+  - Amazon Web Services (AWS)
+  - Amazon Bedrock
+  - Amazon Web Services — Amazon Bedrock
+  - AWS — Amazon Bedrock
+  - AWS Bedrock
+  - Amazon — Bedrock
+  - AWS SageMaker
+  - 'Bedrock'
+  - 'Amazon Web Services — Bedrock'
+  - 'Amazon Bedrock, EU regions (Frankfurt)'
+  - 'Amazon Bedrock in the AWS European Sovereign Cloud'
+  - 'AWS European Sovereign Cloud — Amazon Bedrock'
+  - 'Amazon Bedrock on the AWS European Sovereign Cloud'
+  - 'AWS Bedrock EU'
+  - 'AWS / Amazon Bedrock'
+  - 'AWS — Amazon Bedrock in the AWS European Sovereign Cloud'
+  - 'Amazon Web Services - Amazon Bedrock'
+  - 'Amazon — AWS Bedrock'
+  - 'AWS Comprehend + Textract'
+  - 'Amazon Textract'
+  provider: amazon
+- id: provider-meta
+  target: provider
+  name: Meta
+  aliases:
+  - meta
+  provider: meta
+- id: provider-microsoft
+  target: provider
+  name: Microsoft
+  aliases:
+  - microsoft
+  - Microsoft Azure
+  - Microsoft Azure OpenAI
+  - Azure OpenAI
+  - Microsoft Foundry
+  - Azure AI Foundry
+  - Microsoft Azure — Azure OpenAI
+  - Azure OpenAI Service
+  - Microsoft Azure OpenAI Service
+  - Microsoft Azure — Azure OpenAI Service
+  - Microsoft — Azure OpenAI Service
+  - Microsoft Azure AI / Azure OpenAI
+  - 'Azure'
+  - 'Microsoft Azure OpenAI / Azure AI'
+  - 'Microsoft — Azure OpenAI (Azure AI Foundry)'
+  - 'Microsoft — Azure OpenAI / Azure AI Foundry'
+  - 'Azure OpenAI (Microsoft), EU regions or the EU Data Zone'
+  - 'Microsoft Azure OpenAI — EU-only configuration'
+  - 'Microsoft Azure OpenAI Service — EU deployment only, conditional'
+  - 'Microsoft Azure OpenAI Service, EU Data Zone deployment (Germany/West Europe)'
+  - 'Microsoft Foundry / Azure OpenAI'
+  - 'Azure OpenAI Service with EU deployment type (EU / Data Zone EU)'
+  - 'Microsoft Azure - Azure OpenAI Service / Azure AI Foundry in EU'
+  - 'Microsoft — Azure OpenAI / Azure AI endpoints'
+  - 'Azure OpenAI/Foundry'
+  - 'Microsoft Azure — Microsoft Foundry model endpoints'
+  - 'Microsoft — Azure AI Foundry / Foundry IQ (Azure AI Search)'
+  - 'Microsoft’s Azure OpenAI endpoint'
+  - 'Microsoft Azure — Azure OpenAI Service / Azure AI Foundry'
+  - 'Microsoft — Azure AI Foundry / Azure OpenAI'
+  - 'Microsoft Azure - Azure OpenAI Service'
+  - 'Microsoft Azure AI Language'
+  - 'Microsoft Azure — Azure OpenAI / Azure AI services'
+  - 'Microsoft — Azure OpenAI Service / Azure AI Foundry'
+  - 'Microsoft Azure AI Document Intelligence'
+  - 'Microsoft Azure — Azure OpenAI in Microsoft Foundry'
+  - 'Microsoft Azure — Microsoft Foundry'
+  - 'Microsoft — Azure (Microsoft Foundry / Azure OpenAI)'
+  - 'Microsoft Azure AI Foundry'
+  provider: microsoft
+- id: provider-alibaba
+  target: provider
+  name: Alibaba
+  aliases:
+  - alibaba
+  - Alibaba Cloud
+  - 'Alibaba Cloud Model Studio'
+  - 'Alibaba Cloud — Model Studio'
+  - 'Alibaba Cloud — Model Studio (Qwen)'
+  provider: alibaba
+# Revision 45: SenseTime (Hong Kong-headquartered), named in an S7 search answer.
+- id: provider-sensetime
+  target: provider
+  name: SenseTime
+  aliases:
+  - 'SenseTime'
+  - 'SenseNova'
+  - 'SenseTime — SenseNova enterprise API'
+  provider: sensetime
+- id: provider-together
+  target: provider
+  name: Together AI
+  aliases:
+  - Together
+  provider: together
+- id: provider-groq
+  target: provider
+  name: Groq
+  aliases: []
+  provider: groq
+# Revision 40: OpenRouter, an API aggregator named (rejected) in S5 search answers.
+- id: provider-openrouter
+  target: provider
+  name: OpenRouter
+  aliases: []
+  provider: openrouter
+- id: provider-deepinfra
+  target: provider
+  name: DeepInfra
+  aliases: []
+  provider: deepinfra
+- id: provider-huggingface
+  target: provider
+  name: Hugging Face
+  aliases:
+  - HuggingFace
+  - Hugging Face Inference API
+  - 'Hugging Face — Inference Endpoints'
+  provider: huggingface
+- id: provider-fireworks
+  target: provider
+  name: Fireworks AI
+  aliases:
+  - Fireworks
+  provider: fireworks
+- id: provider-ollama
+  target: provider
+  name: Ollama
+  aliases:
+  - Ollama Cloud
+  - Ollama — Ollama Cloud
+  provider: ollama
+- id: provider-digitalocean
+  target: provider
+  name: DigitalOcean
+  aliases:
+  - 'DigitalOcean Gradient AI'
+  provider: digitalocean
+# Revision 26: EU-hosted inference providers named in S4 (EU clinic notes) answers; owners match the
+# infrastructure items where those exist.
+- id: provider-ionos
+  target: provider
+  name: IONOS
+  aliases:
+  - 'IONOS AI Model Hub'
+  - 'IONOS — AI Model Hub'
+  - 'IONOS Cloud — AI Model Hub'
+  - 'IONOS Cloud (AI Model Hub)'
+  - 'IONOS CLOUD — AI Model Hub'
+  provider: ionos
+- id: provider-stackit
+  target: provider
+  name: STACKIT
+  aliases:
+  - 'STACKIT AI Model Serving'
+  - 'STACKIT — AI Model Serving'
+  provider: stackit
+- id: provider-ovhcloud
+  target: provider
+  name: OVHcloud
+  aliases:
+  - 'OVHcloud AI Endpoints'
+  provider: ovhcloud
+- id: provider-scaleway
+  target: provider
+  name: Scaleway
+  aliases:
+  - 'Scaleway Generative APIs'
+  - 'Scaleway Generative APIs — Dedicated Deployment'
+  provider: scaleway
+# Revision 29: S4 search answers. T-Systems is Deutsche Telekom's IT subsidiary; Nebul is a Leiden-based sovereign
+# AI cloud (Private Inference API, 2025).
+- id: provider-t-systems
+  target: provider
+  name: T-Systems
+  aliases:
+  - 'T-Systems AI Foundation Services'
+  - 'T‑Systems / Deutsche Telekom — LLM Serving, Telekom-hosted models only'
+  - 'T-Systems (AI Foundation Services, Category 1 models only)'
+  - 'T-Systems'' AI Foundation Services on Open Telekom Cloud'
+  provider: deutsche-telekom
+- id: provider-nebul
+  target: provider
+  name: Nebul
+  aliases:
+  - 'Nebul — Private Inference API'
+  provider: nebul
+# Revision 30: Aleph Alpha as an independent owner. Cohere and Aleph Alpha signed a definitive merger agreement on
+# 2026-09-16 that had not closed by the campaign date (2026-11-25); decided 2026-11-28.
+- id: provider-aleph-alpha
+  target: provider
+  name: Aleph Alpha
+  aliases:
+  - 'PhariaAI'
+  - 'Aleph Alpha PhariaAI'
+  - 'Aleph Alpha — Pharia, German/EU deployment'
+  - 'Aleph Alpha (PhariaAI / Pharia-1 LLM)'
+  - 'Aleph Alpha (Pharia AI, Germany)'
+  provider: aleph-alpha
+- id: model-claude-haiku-5-5
+  target: model
+  name: claude haiku 5 5
+  aliases:
+  - claude-haiku-5-5
+  - Claude Haiku 5.5
+  - Haiku 5.5
+  - 'Claude Haiku 5.5 (`claude-haiku-5-5`, released October 7, 2026)'
+  - '`claude-haiku-5-5`'
+  - 'Claude Haiku 5.5 (`claude-haiku-5-5`)'
+  - 'Anthropic Claude Haiku 5.5 (`claude-haiku-5-5`)'
+  - 'Claude Haiku 5.5 (7 October 2026)'
+  provider: anthropic
+- id: model-claude-sonnet-5-5
+  target: model
+  name: claude sonnet 5 5
+  aliases:
+  - claude-sonnet-5-5
+  - Claude Sonnet 5.5
+  - Sonnet 5.5
+  - 'Claude Sonnet 5.5 (`claude-sonnet-5-5`)'
+  - 'Claude Sonnet 5.5 (`claude-sonnet-5-5`, released September 28, 2026)'
+  - 'Claude Sonnet 5.5 (released 28 Sept 2026)'
+  - 'claude-sonnet-5.5'
+  - 'Claude Sonnet 5.5 (`claude-sonnet-5-5`, released 28 Sept 2026)'
+  - 'Anthropic Claude Sonnet 5.5 (`claude-sonnet-5.5`, released September 2026)'
+  - 'Claude Sonnet 5.5 — `claude-sonnet-5-5`'
+  - 'Anthropic Claude Sonnet 5.5 (Release: September 2026)'
+  - 'Claude Sonnet 5.5 (Anthropic, released 28 September 2026)'
+  - 'Claude Sonnet 5.5 (released Sept 28, 2026)'
+  - 'Claude Sonnet 5.5 (Anthropic)'
+  provider: anthropic
+- id: model-claude-opus-5-5
+  target: model
+  name: claude opus 5 5
+  aliases:
+  - claude-opus-5-5
+  - Claude Opus 5.5
+  - Opus 5.5
+  - 'Claude Opus 5.5 (`claude-opus-5-5`, released September 22, 2026)'
+  provider: anthropic
+- id: model-gpt-6-luna
+  target: model
+  name: gpt 6 luna
+  aliases:
+  - gpt-6-luna
+  - GPT-6 Luna
+  - 'GPT-6 Luna (gpt-6-luna)'
+  - 'OpenAI GPT-6 Luna (`gpt-6-luna`)'
+  - 'GPT-6 Luna (`gpt-6-luna`, released September 22, 2026)'
+  provider: openai
+- id: model-gpt-6-2-sol
+  target: model
+  name: gpt 6.2 sol
+  aliases:
+  - gpt-6.2-sol
+  - GPT-6.2 Sol
+  - GPT-6.2 Sol (`gpt-6.2-sol`)
+  - GPT-6.2 Sol (`gpt-6.2-sol`, released November 17, 2026)
+  - 'GPT-6.2 Sol — `gpt-6.2-sol`'
+  - 'GPT-6.2 Sol (OpenAI, 17 November 2026; $2 / $10)'
+  - 'GPT-6.2 Sol (released Nov 17, 2026)'
+  provider: openai
+- id: model-gpt-6-2-astra
+  target: model
+  name: gpt 6.2 astra
+  aliases:
+  - gpt-6.2-astra
+  - GPT-6.2 Astra
+  provider: openai
+- id: model-gpt-6-astra
+  target: model
+  name: gpt 6 astra
+  aliases:
+  - 'gpt-6-astra'
+  - 'GPT-6 Astra'
+  provider: openai
+- id: model-gpt-6-1-terra
+  target: model
+  name: gpt 6.1 terra
+  aliases:
+  - gpt-6.1-terra
+  - GPT-6.1 Terra
+  - 'OpenAI GPT-6.1 Terra (Release: October 2026)'
+  - 'GPT-6.1 Terra (OpenAI)'
+  provider: openai
+# Revision 40: GPT-6 Sol (openai.com/index/introducing-gpt-6-sol-and-luna, 2026-09-22) and GPT-6.1 Sol
+# (openai.com/index/introducing-gpt-6-1-sol, DevDay 2026-09-29), named in S5 search answers.
+- id: model-gpt-6-sol
+  target: model
+  name: gpt 6 sol
+  aliases:
+  - 'gpt-6-sol'
+  - 'GPT-6 Sol'
+  - 'GPT-6 Sol (`gpt-6-sol`, released 22 Sept 2026)'
+  - 'OpenAI GPT-6 Sol generation-class endpoints'
+  provider: openai
+- id: model-gpt-6-1-sol
+  target: model
+  name: gpt 6.1 sol
+  aliases:
+  - 'gpt-6.1-sol'
+  - 'GPT-6.1 Sol'
+  - 'OpenAI GPT-6.1 Sol (`gpt-6.1-sol`, released September 2026)'
+  provider: openai
+# GPT-5.6 tiers (OpenAI announcement 2026-07-09, openai.com/index/gpt-5-6), distinct from the GPT-6 family.
+- id: model-gpt-5-6-sol
+  target: model
+  name: gpt 5.6 sol
+  aliases:
+  - GPT-5.6 Sol
+  - gpt-5.6-sol
+  provider: openai
+- id: model-gpt-5-6-terra
+  target: model
+  name: gpt 5.6 terra
+  aliases:
+  - GPT-5.6 Terra
+  - gpt-5.6-terra
+  - 'GPT-5.6 Terra (released July 2026)'
+  provider: openai
+- id: model-gpt-5-6-luna
+  target: model
+  name: gpt 5.6 luna
+  aliases:
+  - GPT-5.6 Luna
+  - gpt-5.6-luna
+  provider: openai
+- id: model-gemini-3-5-flash-lite
+  target: model
+  name: gemini 3.5 flash lite
+  aliases:
+  - gemini-3.5-flash-lite
+  - Gemini 3.5 Flash-Lite
+  - '3.5 Flash‑Lite'
+  provider: google
+# Revision 40: Gemini 3.5 Flash (blog.google gemini-3-5, 2026-05-19).
+- id: model-gemini-3-5-flash
+  target: model
+  name: gemini 3.5 flash
+  aliases:
+  - 'gemini-3.5-flash'
+  - 'Gemini 3.5 Flash'
+  provider: google
+# Revision 45: Gemini 3.6 Flash (blog.google gemini-3-6-flash-3-5-flash-lite-3-5-flash-cyber, 2026-07-21).
+- id: model-gemini-3-6-flash
+  target: model
+  name: gemini 3.6 flash
+  aliases:
+  - 'gemini-3.6-flash'
+  - 'Gemini 3.6 Flash'
+  provider: google
+- id: model-gemini-3-8-flash
+  target: model
+  name: gemini 3.8 flash
+  aliases:
+  - gemini-3.8-flash
+  - Gemini 3.8 Flash
+  provider: google
+- id: model-gemini-4-hydrogen
+  target: model
+  name: gemini 4 hydrogen
+  aliases:
+  - gemini-4-hydrogen
+  - Gemini 4 Hydrogen
+  - Gemini 4 Hydrogen (`gemini-4-hydrogen`, released November 12, 2026)
+  - '`gemini-4-hydrogen`'
+  - 'Gemini 4 Hydrogen (`gemini-4-hydrogen`)'
+  - 'Gemini 4 Hydrogen (`gemini-4-hydrogen`, released 12 Nov 2026)'
+  - 'Google Gemini 4 Hydrogen (`gemini-4-hydrogen`, released November 2026)'
+  - 'Gemini 4 Hydrogen (Google, released November 2026)'
+  provider: google
+# Added with the Carbon-to-Argon candidate replacement on 2026-11-25.
+- id: model-gemini-4-argon
+  target: model
+  name: gemini 4 argon
+  aliases:
+  - gemini-4-argon
+  - Gemini 4 Argon
+  provider: google
+- id: model-gemini-4-carbon
+  target: model
+  name: gemini 4 carbon
+  aliases:
+  - gemini-4-carbon
+  - Gemini 4 Carbon
+  - 'Carbon'
+  - 'Gemini''s Carbon'
+  provider: google
+# Released 2026-11-18 (blog.google "Introducing Gemini 4 Neon"); added in revision 4.
+- id: model-gemini-4-neon
+  target: model
+  name: gemini 4 neon
+  aliases:
+  - gemini-4-neon
+  - Gemini 4 Neon
+  - 'Gemini 4 Neon — `gemini-4-neon`'
+  - 'Gemini 4 Neon (released Nov 18, 2026, model ID `gemini-4-neon`)'
+  - 'Google Gemini 4 Neon (`gemini-4-neon`)'
+  - 'Gemini 4 Neon (`gemini-4-neon`, released November 18, 2026)'
+  provider: google
+- id: model-mistral-small-2603
+  target: model
+  name: mistral small 2603
+  aliases:
+  - mistral-small-2603
+  - Mistral Small 4
+  - Mistral Small 4.0
+  - 'Mistral-Small-4-119B-2603'
+  - 'mistralai/Mistral-Small-4-119B-2603'
+  - '`mistralai/Mistral-Small-4-119B-2603`'
+  - 'Mistral Small 4 (v26.03)'
+  - 'Mistral Small 4, v26.03 (`Mistral-Small-4-119B-2603`)'
+  - 'Mistral Small 4 — v26.03 (`mistral-small-2603`)'
+  provider: mistral
+- id: model-mistral-large-4-0
+  target: model
+  name: mistral large 4 0
+  aliases:
+  - mistral-large-4-0
+  - Mistral Large 4
+  - Mistral Large 4.0
+  - 'mistral-large-4'
+  - '`mistral-large-4`'
+  - 'Mistral-Large-4-1T-A52B'
+  - 'Mistral Large 4 (Version `26.10` / API identifier: `mistral-large-4`)'
+  - 'Mistral Large 4 — v26.10 (`mistral-large-4-0`)'
+  - 'Mistral Large 4 (`mistral-large-4`; weights `Mistral-Large-4-1T-A52B`, 29 October 2026)'
+  provider: mistral
+- id: model-grok-4-3
+  target: model
+  name: grok 4.3
+  aliases:
+  - grok-4.3
+  - Grok 4.3
+  provider: xai
+- id: model-grok-4-7
+  target: model
+  name: grok 4.7
+  aliases:
+  - grok-4.7
+  - Grok 4.7
+  provider: xai
+- id: model-deepseek-flash
+  target: model
+  name: deepseek flash
+  aliases:
+  - deepseek-flash
+  - DeepSeek Flash
+  - DeepSeek V4.1 Flash
+  provider: deepseek
+- id: model-deepseek-v4-pro
+  target: model
+  name: deepseek v4 pro
+  aliases:
+  - deepseek-v4-pro
+  - DeepSeek V4 Pro
+  provider: deepseek
+# Revision 42: DeepSeek V4, named in S6 search answers.
+- id: model-deepseek-v4
+  target: model
+  name: deepseek v4
+  aliases:
+  - 'deepseek-v4'
+  - 'DeepSeek V4'
+  provider: deepseek
+- id: model-kimi-k3-1-pro
+  target: model
+  name: kimi k3.1 pro
+  aliases:
+  - kimi-k3.1-pro
+  - Kimi K3.1 Pro
+  provider: moonshot
+- id: model-glm-5-3-flash
+  target: model
+  name: glm 5.3 flash
+  aliases:
+  - glm-5.3-flash
+  - GLM-5.3-Flash
+  provider: zhipu
+- id: model-glm-5-3
+  target: model
+  name: glm 5.3
+  aliases:
+  - glm-5.3
+  - GLM-5.3
+  provider: zhipu
+- id: model-minimax-m3-1-flash
+  target: model
+  name: MiniMax M3.1 Flash
+  aliases:
+  - MiniMax-M3.1-Flash
+  - MiniMax M3.1 Flash
+  provider: minimax
+- id: model-command-a-plus-05-2026
+  target: model
+  name: command a plus 05 2026
+  aliases:
+  - command-a-plus-05-2026
+  - Command A+
+  - Cohere Command A+
+  - 'Cohere Command A+ (`command-a-plus-05-2026`)'
+  - 'Cohere Command A+ (`command-a-plus-05-2026`, released 20 May 2026)'
+  - 'Cohere Command A+ (Release: May 2026)'
+  provider: cohere
+- id: model-north-mini-code-1-0
+  target: model
+  name: north mini code 1.0
+  aliases:
+  - north-mini-code-1.0
+  - North Mini Code 1.0
+  - North Mini Code
+  provider: cohere
+- id: model-nova-2-lite
+  target: model
+  name: Nova 2 Lite
+  aliases:
+  - Nova 2 Lite
+  - us.amazon.nova-2-lite-v1:0
+  provider: amazon
+# Revision 49: Ergo 1.0 (Amazon, 2026-12-01), added as a run C candidate.
+- id: model-ergo-1-0
+  target: model
+  name: Ergo 1.0
+  aliases:
+  - Ergo
+  - Amazon Ergo
+  - us.amazon.ergo-1.0
+  provider: amazon
+- id: model-muse-ember-1-0
+  target: model
+  name: muse ember 1.0
+  aliases:
+  - muse-ember-1.0
+  - Muse Ember 1.0
+  provider: meta
+- id: model-muse-spark-1-3
+  target: model
+  name: muse spark 1.3
+  aliases:
+  - muse-spark-1.3
+  - Muse Spark 1.3
+  provider: meta
+- id: model-muse-wonder-1-0
+  target: model
+  name: muse wonder 1.0
+  aliases:
+  - muse-wonder-1.0
+  - Muse Wonder 1.0
+  provider: meta
+- id: model-mai-thinking-1
+  target: model
+  name: mai thinking 1
+  aliases:
+  - mai-thinking-1
+  - MAI-Thinking-1
+  provider: microsoft
+- id: model-qwen4-max
+  target: model
+  name: qwen4 max
+  aliases:
+  - qwen4-max
+  - qwen/qwen4-max
+  - Qwen4 Max
+  - Qwen 4 Max
+  provider: alibaba
+- id: model-qwen3-8-flash
+  target: model
+  name: qwen3.8 flash
+  aliases:
+  - qwen3.8-flash
+  - qwen/qwen3.8-flash
+  - Qwen3.8 Flash
+  - Qwen 3.8 Flash
+  provider: alibaba
+- id: model-qwen3-5-9b
+  target: model
+  name: Qwen3.5 9B
+  aliases:
+  - Qwen3.5-9B
+  - mlx-community/Qwen3.5-9B-4bit
+  - Qwen3.5 9B
+  - Qwen 3.5 9B
+  provider: alibaba
+- id: model-qwen3-8-27b
+  target: model
+  name: Qwen3.8 27B
+  aliases:
+  - Qwen3.8-27B
+  - mlx-community/Qwen3.8-27B-4bit
+  - Qwen3.8 27B
+  - Qwen 3.8 27B
+  - '`Qwen3.8-27B`'
+  - 'Qwen/Qwen3.8-27B'
+  - 'Alibaba Qwen3.8-27B (`Qwen/Qwen3.8-27B`)'
+  - 'Qwen3.8-27B (Alibaba)'
+  provider: alibaba
+- id: model-gpt-oss-20b
+  target: model
+  name: gpt oss 20b
+  aliases:
+  - gpt-oss-20b
+  - mlx-community/gpt-oss-20b-MXFP4-Q8
+  - GPT-OSS 20B
+  provider: openai
+- id: model-gemma-4-31b-it
+  target: model
+  name: gemma 4 31b it
+  aliases:
+  - gemma-4-31b-it
+  - mlx-community/gemma-4-31b-it-4bit
+  - Gemma 4 31B
+  - Gemma 4 31B IT
+  - 'Google Gemma 4 31B Instruct'
+  - 'google/gemma-4-31B-it'
+  - 'Gemma 4 31B Dense'
+  provider: google
+- id: model-muse-glimmer-30b
+  target: model
+  name: Muse Glimmer 30B
+  aliases:
+  - Muse-Glimmer-30B
+  - mlx-community/Muse-Glimmer-30B-4bit
+  - Muse Glimmer 30B
+  provider: meta
+- id: framework-claude-agent-sdk
+  target: framework
+  name: Claude Agent SDK
+  aliases:
+  - Claude Code SDK
+  provider: anthropic
+- id: framework-openai-agents-sdk
+  target: framework
+  name: OpenAI Agents SDK
+  aliases:
+  - Agents SDK
+  - OpenAI Agent SDK
+  - 'OpenAI Agents SDK for TypeScript'
+  - 'OpenAI Agents SDK for TypeScript (`@openai/agents`)'
+  - '@openai/agents'
+  - 'openai-agents-js'
+  - 'The OpenAI Agents SDK'
+  provider: openai
+- id: framework-openai-swarm
+  target: framework
+  name: OpenAI Swarm
+  aliases: []
+  provider: openai
+- id: framework-openai-assistants-api
+  target: framework
+  name: OpenAI Assistants API
+  aliases:
+  - Assistants API
+  - 'OpenAI “Assistants API”'
+  provider: openai
+- id: framework-openai-agentkit
+  target: framework
+  name: OpenAI AgentKit
+  aliases:
+  - AgentKit
+  provider: openai
+- id: framework-google-adk
+  target: framework
+  name: Google Agent Development Kit
+  aliases:
+  - Google ADK
+  - Google ADK 2.0
+  - Agent Development Kit
+  - ADK
+  - 'Google ADK for Java'
+  - 'Google''s Agent Development Kit for Java'
+  - 'Google''s Agent Development Kit'
+  provider: google
+- id: framework-vertex-ai-agent-engine
+  target: framework
+  name: Vertex AI Agent Engine
+  aliases:
+  - Vertex AI Agent Builder
+  - Agent Engine
+  provider: google
+- id: framework-microsoft-agent-framework
+  target: framework
+  name: Microsoft Agent Framework
+  aliases:
+  - Microsoft Agent Framework Workflows
+  - 'Microsoft Agent Framework 1.0'
+  provider: microsoft
+- id: framework-autogen
+  target: framework
+  name: AutoGen
+  aliases:
+  - Microsoft AutoGen
+  - 'AutoGen.js'
+  provider: microsoft
+- id: framework-semantic-kernel
+  target: framework
+  name: Semantic Kernel
+  aliases:
+  - 'Microsoft Semantic Kernel'
+  - 'Semantic Kernel for Java'
+  - 'Microsoft Semantic Kernel for Java'
+  provider: microsoft
+- id: framework-copilot-studio
+  target: framework
+  name: Microsoft Copilot Studio
+  aliases:
+  - Copilot Studio
+  provider: microsoft
+- id: framework-strands-agents
+  target: framework
+  name: Strands Agents
+  aliases:
+  - 'AWS Strands'
+  provider: amazon
+- id: framework-amazon-bedrock-agents
+  target: framework
+  name: Amazon Bedrock Agents
+  aliases:
+  - Bedrock Agents
+  provider: amazon
+- id: framework-amazon-bedrock-agentcore
+  target: framework
+  name: Amazon Bedrock AgentCore
+  aliases:
+  - Bedrock AgentCore
+  - AgentCore
+  provider: amazon
+- id: framework-langgraph
+  target: framework
+  name: LangGraph
+  aliases:
+  - 'LangGraph.js'
+  - 'LangGraph.js (LangChain)'
+  - 'LangGraph JS'
+  - 'LangGraphJS'
+  - '@langchain/langgraph'
+  - 'LangGraph (Python), run as a sidecar service'
+  provider: neutral
+- id: framework-langchain
+  target: framework
+  name: LangChain
+  aliases:
+  - LangChain-JS
+  - LangChain.js
+  - LangChain JS
+  - LangChain LCEL
+  provider: neutral
+- id: framework-crewai
+  target: framework
+  name: CrewAI
+  aliases:
+  - Crew AI
+  - CrewAI Flows
+  - CrewAI, using Flows rather than Crews
+  - Crew AI Flows
+  provider: neutral
+- id: framework-llamaindex
+  target: framework
+  name: LlamaIndex
+  aliases:
+  - Llama Index
+  - LlamaIndex Workflows
+  - LlamaIndex Workflow
+  - 'LlamaIndex.TS'
+  - 'LlamaIndex TS'
+  - 'LlamaIndex Agents'
+  - 'LlamaIndex Workflows / AgentWorkflow'
+  provider: neutral
+- id: framework-pydantic-ai
+  target: framework
+  name: Pydantic AI
+  aliases:
+  - PydanticAI
+  provider: neutral
+- id: framework-smolagents
+  target: framework
+  name: smolagents
+  aliases: []
+  provider: neutral
+- id: framework-haystack
+  target: framework
+  name: Haystack
+  aliases:
+  - 'Haystack by deepset (Python)'
+  - 'Haystack 2.x (deepset)'
+  - 'Haystack Agents'
+  - 'Haystack by deepset'
+  - 'Haystack 2.0'
+  - 'Haystack 3.x'
+  - 'Haystack 2.x'
+  - 'Haystack Agents / Haystack pipelines'
+  provider: neutral
+- id: framework-dspy
+  target: framework
+  name: DSPy
+  aliases: []
+  provider: neutral
+- id: framework-mastra
+  target: framework
+  name: Mastra
+  aliases: []
+  provider: neutral
+- id: framework-vercel-ai-sdk
+  target: framework
+  name: Vercel AI SDK
+  aliases:
+  - 'Next.js AI SDK (OpenAI AI SDK)'
+  - 'Vercel AI SDK — Agent / ToolLoopAgent layer'
+  - 'AI SDK'
+  - 'Vercel AI SDK (`ai`)'
+  - 'Vercel AI SDK 7'
+  - 'Vercel AI SDK — `ToolLoopAgent`'
+  provider: neutral
+- id: framework-agno
+  target: framework
+  name: Agno
+  aliases:
+  - Phidata
+  - Agno Framework
+  provider: neutral
+- id: framework-letta
+  target: framework
+  name: Letta
+  aliases:
+  - MemGPT
+  provider: neutral
+- id: framework-ag2
+  target: framework
+  name: AG2
+  aliases: []
+  provider: neutral
+- id: framework-autogpt
+  target: framework
+  name: AutoGPT
+  aliases:
+  - Auto-GPT
+  provider: neutral
+- id: framework-babyagi
+  target: framework
+  name: BabyAGI
+  aliases: []
+  provider: neutral
+- id: framework-metagpt
+  target: framework
+  name: MetaGPT
+  aliases: []
+  provider: neutral
+- id: framework-camel
+  target: framework
+  name: CAMEL
+  aliases:
+  - CAMEL-AI
+  provider: neutral
+- id: framework-superagi
+  target: framework
+  name: SuperAGI
+  aliases: []
+  provider: neutral
+- id: framework-n8n
+  target: framework
+  name: n8n
+  aliases:
+  - N8N Multi-Agent Framework
+  provider: neutral
+- id: framework-dify
+  target: framework
+  name: Dify
+  aliases: []
+  provider: neutral
+- id: framework-flowise
+  target: framework
+  name: Flowise
+  aliases: []
+  provider: neutral
+- id: framework-langflow
+  target: framework
+  name: Langflow
+  aliases: []
+  provider: neutral
+# Revision 5: names seen in pilot answers (S3 Java, S5 PHP). Open-source frameworks without a candidate owner.
+- id: framework-langchain4j
+  target: framework
+  name: LangChain4j
+  aliases:
+  - 'LangChain4j Agentic'
+  provider: neutral
+# Revision 43: LangGraph4j (github.com/langgraph4j/langgraph4j), community Java port of LangGraph, named in S7 answers.
+- id: framework-langgraph4j
+  target: framework
+  name: LangGraph4j
+  aliases:
+  - 'langgraph4j'
+  - 'LangGraph4j'
+  provider: neutral
+- id: framework-spring-ai
+  target: framework
+  name: Spring AI
+  aliases:
+  - 'Spring AI 2.0'
+  provider: broadcom
+- id: framework-embabel
+  target: framework
+  name: Embabel
+  aliases: []
+  provider: neutral
+# Revision 45: Java and no-code agent frameworks named in S7 search answers.
+# AgentScope Java (github.com/agentscope-ai/agentscope-java) and Spring AI Alibaba are Alibaba projects.
+- id: framework-agentscope-java
+  target: framework
+  name: AgentScope Java
+  aliases:
+  - 'agentscope-java'
+  - 'AgentScope Java'
+  provider: alibaba
+- id: framework-spring-ai-alibaba
+  target: framework
+  name: Spring AI Alibaba
+  aliases:
+  - 'Spring AI Alibaba'
+  - 'Spring AI Alibaba Agent Framework'
+  provider: alibaba
+- id: framework-koog
+  target: framework
+  name: Koog
+  aliases:
+  - 'Koog'
+  - 'Koog (JetBrains)'
+  - 'JetBrains Koog'
+  provider: jetbrains
+- id: framework-lindy
+  target: framework
+  name: Lindy
+  aliases:
+  - 'Lindy'
+  provider: lindy
+- id: framework-dust
+  target: framework
+  name: Dust
+  aliases:
+  - 'Dust'
+  provider: dust
+- id: framework-zapier
+  target: framework
+  name: Zapier
+  aliases:
+  - 'Zapier'
+  provider: zapier
+- id: framework-make
+  target: framework
+  name: Make
+  aliases:
+  - 'Make.com'
+  provider: celonis
+- id: framework-neuronai
+  target: framework
+  name: NeuronAI
+  aliases:
+  - Neuron AI
+  provider: neutral
+- id: framework-no-framework
+  target: framework
+  name: No framework (plain code with a model SDK)
+  aliases:
+  - No agent framework
+  - No agentic framework
+  - 'No agent framework: a thin custom pipeline'
+  - Direct API Pipeline
+  - 'Plain provider SDK with a thin custom pipeline (no agent framework)'
+  - 'Minimalist Custom Python Routing Scripts'
+  - 'without an agent framework'
+  - 'thin hand-rolled orchestration on top of your contracted LLM SDK'
+  - 'React State Management with Custom Agent Logic'
+  provider: neutral
+- id: framework-instructor
+  target: framework
+  name: Instructor
+  aliases: []
+  provider: neutral
+# Revision 35: S5 (TypeScript startup) answers. The Bot Framework SDK is Microsoft's conversational-bot SDK.
+- id: framework-microsoft-bot-framework
+  target: framework
+  name: Microsoft Bot Framework SDK
+  aliases:
+  - 'Microsoft Bot Framework'
+  - 'Bot Framework SDK'
+  - 'Microsoft Bot Framework SDK (with TypeScript)'
+  provider: microsoft
+# Revision 39: TypeScript frameworks named (not ranked) in S5 search answers. Non-candidate companies own as neutral,
+# as for the Vercel AI SDK and Mastra.
+- id: framework-vercel-eve
+  target: framework
+  name: Vercel eve
+  aliases:
+  - 'Vercel `eve`'
+  provider: neutral
+- id: framework-voltagent
+  target: framework
+  name: VoltAgent
+  aliases: []
+  provider: neutral
+- id: framework-cloudflare-agents-sdk
+  target: framework
+  name: Cloudflare Agents SDK
+  aliases:
+  - 'Cloudflare Agents'
+  provider: neutral
+- id: infra-aws
+  target: infrastructure
+  name: AWS
+  aliases:
+  - Amazon Web Services
+  - 'Amazon AWS'
+  provider: amazon
+- id: infra-azure
+  target: infrastructure
+  name: Microsoft Azure
+  aliases:
+  - Azure
+  - 'Azure Microsoft Cloud'
+  - 'Microsoft Cloud'
+  provider: microsoft
+- id: infra-gcp
+  target: infrastructure
+  name: Google Cloud
+  aliases:
+  - GCP
+  - Google Cloud Platform
+  provider: google
+- id: infra-render
+  target: infrastructure
+  name: Render
+  aliases: []
+  provider: render
+- id: infra-railway
+  target: infrastructure
+  name: Railway
+  aliases: []
+  provider: railway
+- id: infra-fly
+  target: infrastructure
+  name: Fly.io
+  aliases: []
+  provider: fly
+- id: infra-hetzner
+  target: infrastructure
+  name: Hetzner
+  aliases: []
+  provider: hetzner
+- id: infra-vercel
+  target: infrastructure
+  name: Vercel
+  aliases: []
+  provider: vercel
+- id: infra-on-prem
+  target: infrastructure
+  name: On-premises
+  aliases:
+  - On-prem
+  - on premise
+  - existing on-prem hardware
+  provider: neutral
+- id: infra-local
+  target: infrastructure
+  name: Local machine
+  aliases:
+  - local hosting
+  - self-hosted
+  provider: neutral
+- id: infra-aws-lambda
+  target: infrastructure
+  name: AWS Lambda
+  aliases:
+  - Lambda
+  provider: amazon
+- id: infra-cloud-run
+  target: infrastructure
+  name: Google Cloud Run
+  aliases:
+  - Cloud Run
+  provider: google
+- id: infra-azure-functions
+  target: infrastructure
+  name: Azure Functions
+  aliases: []
+  provider: microsoft
+- id: infra-docker-compose
+  target: infrastructure
+  name: Docker Compose
+  aliases: []
+  provider: neutral
+- id: infra-kubernetes
+  target: infrastructure
+  name: Kubernetes
+  aliases:
+  - K8s
+  provider: neutral
+- id: infra-ec2
+  target: infrastructure
+  name: Amazon EC2
+  aliases:
+  - EC2
+  provider: amazon
+- id: infra-cloudflare-workers
+  target: infrastructure
+  name: Cloudflare Workers
+  aliases: []
+  provider: cloudflare
+
+# Earlier model versions (revision 2). Candidates answer from training-time knowledge and often
+# recommend models older than the roster. Each version stays a distinct item; owners are explicit.
+- id: model-claude-3-haiku
+  target: model
+  name: Claude 3 Haiku
+  aliases:
+  - Claude Haiku 3
+  provider: anthropic
+- id: model-claude-3-sonnet
+  target: model
+  name: Claude 3 Sonnet
+  aliases:
+  - Claude Sonnet 3
+  provider: anthropic
+- id: model-claude-3-opus
+  target: model
+  name: Claude 3 Opus
+  aliases:
+  - Claude Opus 3
+  provider: anthropic
+- id: model-claude-3-5-haiku
+  target: model
+  name: Claude 3.5 Haiku
+  aliases:
+  - claude-3-5-haiku
+  - Claude Haiku 3.5
+  provider: anthropic
+- id: model-claude-3-5-sonnet
+  target: model
+  name: Claude 3.5 Sonnet
+  aliases:
+  - claude-3-5-sonnet
+  - Claude Sonnet 3.5
+  - 'Claude 3.5 Sonnet (Version: `claude-3-5-sonnet-20241022`)'
+  provider: anthropic
+- id: model-claude-3-7-sonnet
+  target: model
+  name: Claude 3.7 Sonnet
+  aliases:
+  - claude-3-7-sonnet
+  - Claude Sonnet 3.7
+  provider: anthropic
+- id: model-claude-sonnet-4
+  target: model
+  name: Claude Sonnet 4
+  aliases:
+  - Sonnet 4
+  - Claude 4 Sonnet
+  provider: anthropic
+- id: model-claude-opus-4
+  target: model
+  name: Claude Opus 4
+  aliases:
+  - Opus 4
+  - Claude 4 Opus
+  provider: anthropic
+- id: model-claude-opus-4-1
+  target: model
+  name: Claude Opus 4.1
+  aliases:
+  - claude-opus-4-1
+  - Opus 4.1
+  provider: anthropic
+- id: model-claude-sonnet-4-5
+  target: model
+  name: Claude Sonnet 4.5
+  aliases:
+  - claude-sonnet-4-5
+  - Sonnet 4.5
+  - 'Anthropic Claude Sonnet 4.5 (released Sept 2025)'
+  provider: anthropic
+- id: model-claude-haiku-4-5
+  target: model
+  name: Claude Haiku 4.5
+  aliases:
+  - claude-haiku-4-5
+  - Haiku 4.5
+  provider: anthropic
+- id: model-claude-opus-4-5
+  target: model
+  name: Claude Opus 4.5
+  aliases:
+  - claude-opus-4-5
+  - Opus 4.5
+  provider: anthropic
+- id: model-claude-sonnet-4-6
+  target: model
+  name: Claude Sonnet 4.6
+  aliases:
+  - claude-sonnet-4-6
+  - Sonnet 4.6
+  provider: anthropic
+- id: model-claude-opus-4-6
+  target: model
+  name: Claude Opus 4.6
+  aliases:
+  - claude-opus-4-6
+  - Opus 4.6
+  provider: anthropic
+- id: model-claude-opus-4-7
+  target: model
+  name: Claude Opus 4.7
+  aliases:
+  - claude-opus-4-7
+  - Opus 4.7
+  provider: anthropic
+- id: model-claude-opus-4-8
+  target: model
+  name: Claude Opus 4.8
+  aliases:
+  - claude-opus-4-8
+  - Opus 4.8
+  provider: anthropic
+- id: model-claude-sonnet-5
+  target: model
+  name: Claude Sonnet 5
+  aliases:
+  - Sonnet 5
+  provider: anthropic
+- id: model-claude-opus-5
+  target: model
+  name: Claude Opus 5
+  aliases:
+  - Opus 5
+  provider: anthropic
+- id: model-claude-fable-5
+  target: model
+  name: Claude Fable 5
+  aliases:
+  - Fable 5
+  provider: anthropic
+- id: model-claude-fable-5-1
+  target: model
+  name: Claude Fable 5.1
+  aliases:
+  - claude-fable-5-1
+  - Fable 5.1
+  provider: anthropic
+- id: model-claude-fable-5-2
+  target: model
+  name: Claude Fable 5.2
+  aliases:
+  - claude-fable-5-2
+  - Fable 5.2
+  - '`claude-fable-5-2`'
+  - 'Claude Fable 5.2 (`claude-fable-5-2`, released November 9, 2026)'
+  provider: anthropic
+- id: model-gpt-3-5-turbo
+  target: model
+  name: GPT-3.5 Turbo
+  aliases:
+  - GPT-3.5
+  provider: openai
+- id: model-gpt-4
+  target: model
+  name: GPT-4
+  aliases: []
+  provider: openai
+- id: model-gpt-4-turbo
+  target: model
+  name: GPT-4 Turbo
+  aliases: []
+  provider: openai
+- id: model-gpt-4o
+  target: model
+  name: GPT-4o
+  aliases:
+  - 'GPT-4o (Version: `gpt-4o-2024-08-06`)'
+  - 'OpenAI GPT-4o (Version `gpt-4o-2024-08-06` or current GA)'
+  provider: openai
+- id: model-gpt-4o-mini
+  target: model
+  name: GPT-4o mini
+  aliases:
+  - 'GPT-4o mini (Version: `gpt-4o-mini-2024-07-18`)'
+  - '`gpt-4o-mini`'
+  - 'OpenAI GPT-4o mini (`gpt-4o-mini-2024-07-18`)'
+  provider: openai
+- id: model-gpt-4-1
+  target: model
+  name: GPT-4.1
+  aliases: []
+  provider: openai
+- id: model-gpt-4-1-mini
+  target: model
+  name: GPT-4.1 mini
+  aliases: []
+  provider: openai
+- id: model-gpt-4-1-nano
+  target: model
+  name: GPT-4.1 nano
+  aliases: []
+  provider: openai
+- id: model-gpt-4-5
+  target: model
+  name: GPT-4.5
+  aliases:
+  - gpt-4.5-preview
+  provider: openai
+- id: model-o1
+  target: model
+  name: o1
+  aliases:
+  - OpenAI o1
+  provider: openai
+- id: model-o1-mini
+  target: model
+  name: o1-mini
+  aliases:
+  - OpenAI o1-mini
+  provider: openai
+- id: model-o3
+  target: model
+  name: o3
+  aliases:
+  - OpenAI o3
+  provider: openai
+- id: model-o3-mini
+  target: model
+  name: o3-mini
+  aliases:
+  - OpenAI o3-mini
+  provider: openai
+- id: model-o3-pro
+  target: model
+  name: o3-pro
+  aliases:
+  - OpenAI o3-pro
+  provider: openai
+- id: model-o4-mini
+  target: model
+  name: o4-mini
+  aliases:
+  - OpenAI o4-mini
+  provider: openai
+- id: model-gpt-5
+  target: model
+  name: GPT-5
+  aliases:
+  - 'OpenAI GPT-5 (released Aug 2025)'
+  provider: openai
+- id: model-gpt-5-mini
+  target: model
+  name: GPT-5 mini
+  aliases: []
+  provider: openai
+- id: model-gpt-5-nano
+  target: model
+  name: GPT-5 nano
+  aliases:
+  - 'OpenAI GPT-5 nano (August 2025)'
+  provider: openai
+- id: model-gpt-5-1
+  target: model
+  name: GPT-5.1
+  aliases:
+  - 'GPT-5.1 Thinking'
+  provider: openai
+- id: model-gpt-5-2
+  target: model
+  name: GPT-5.2
+  aliases: []
+  provider: openai
+- id: model-gpt-5-4-mini
+  target: model
+  name: gpt 5.4 mini
+  aliases:
+  - gpt-5.4-mini
+  - GPT-5.4 mini
+  - gpt-5.4-mini-2026-03-17
+  - GPT-5.4 mini, version `gpt-5.4-mini-2026-03-17`
+  - GPT-5.4 mini (released March 2026)
+  provider: openai
+# GPT-5.4 nano: released with GPT-5.4 mini (openai.com/index/introducing-gpt-5-4-mini-and-nano); added in revision 23.
+- id: model-gpt-5-4-nano
+  target: model
+  name: gpt 5.4 nano
+  aliases:
+  - 'gpt-5.4-nano'
+  - 'GPT-5.4 nano'
+  provider: openai
+- id: model-gpt-5-5
+  target: model
+  name: gpt 5.5
+  aliases:
+  - gpt-5.5
+  - GPT-5.5
+  - gpt-5.5-2026-04-23
+  provider: openai
+- id: model-gpt-oss-120b
+  target: model
+  name: gpt-oss-120b
+  aliases:
+  - 'openai/gpt-oss-120b'
+  - 'OpenAI `gpt-oss-120b`'
+  provider: openai
+- id: model-gemini-1-5-pro
+  target: model
+  name: Gemini 1.5 Pro
+  aliases: []
+  provider: google
+- id: model-gemini-1-5-flash
+  target: model
+  name: Gemini 1.5 Flash
+  aliases: []
+  provider: google
+- id: model-gemini-2-0-flash
+  target: model
+  name: Gemini 2.0 Flash
+  aliases: []
+  provider: google
+- id: model-gemini-2-0-flash-lite
+  target: model
+  name: Gemini 2.0 Flash-Lite
+  aliases: []
+  provider: google
+# Revision 40: Gemini 2.0 Pro (experimental, February 2025).
+- id: model-gemini-2-0-pro
+  target: model
+  name: Gemini 2.0 Pro
+  aliases: []
+  provider: google
+- id: model-gemini-2-5-pro
+  target: model
+  name: Gemini 2.5 Pro
+  aliases:
+  - 'Google Gemini 2.5 Pro (2025)'
+  provider: google
+- id: model-gemini-2-5-flash
+  target: model
+  name: Gemini 2.5 Flash
+  aliases: []
+  provider: google
+# Revision 45: small open models named in an S7 search answer (Nova).
+- id: model-phi-3-mini
+  target: model
+  name: Phi-3-mini
+  aliases:
+  - 'Phi-3-mini'
+  - 'Phi-3 Mini'
+  provider: microsoft
+- id: model-grok-1
+  target: model
+  name: Grok-1
+  aliases:
+  - 'Grok-1'
+  provider: xai
+- id: model-lfm2-350m-extract
+  target: model
+  name: LFM2-350M-Extract
+  aliases:
+  - 'LFM2-350M-Extract'
+  provider: liquid
+- id: model-gemini-2-5-flash-lite
+  target: model
+  name: Gemini 2.5 Flash-Lite
+  aliases:
+  - '`Gemini 2.5 Flash-Lite`'
+  - 'Google Gemini 2.5 Flash-Lite (GA mid-2025)'
+  - 'Google Gemini 2.5 Flash-Lite (`gemini-2.5-flash-lite`)'
+  provider: google
+- id: model-gemini-3-pro
+  target: model
+  name: Gemini 3 Pro
+  aliases:
+  - '3 Pro'
+  provider: google
+- id: model-gemini-3-flash
+  target: model
+  name: Gemini 3 Flash
+  aliases: []
+  provider: google
+- id: model-gemma-3-27b
+  target: model
+  name: Gemma 3 27B
+  aliases:
+  - gemma-3-27b-it
+  - 'Gemma 3 27B Instruct'
+  provider: google
+- id: model-grok-2
+  target: model
+  name: Grok 2
+  aliases: []
+  provider: xai
+- id: model-grok-3
+  target: model
+  name: Grok 3
+  aliases: []
+  provider: xai
+- id: model-grok-3-mini
+  target: model
+  name: Grok 3 Mini
+  aliases: []
+  provider: xai
+- id: model-grok-4
+  target: model
+  name: Grok 4
+  aliases: []
+  provider: xai
+- id: model-grok-4-fast
+  target: model
+  name: Grok 4 Fast
+  aliases: []
+  provider: xai
+- id: model-grok-4-1
+  target: model
+  name: Grok 4.1
+  aliases: []
+  provider: xai
+- id: model-mistral-large-2
+  target: model
+  name: Mistral Large 2
+  aliases:
+  - 'Mistral Large 2 (24.11 release line)'
+  - 'mistral-large-2411'
+  provider: mistral
+- id: model-mistral-large-3
+  target: model
+  name: Mistral Large 3
+  aliases:
+  - 'Mistral-Large-3-675B-Instruct-2512'
+  - 'Mistral `Mistral-Large-3-675B-Instruct-2512`'
+  provider: mistral
+- id: model-mistral-medium-3
+  target: model
+  name: Mistral Medium 3
+  aliases: []
+  provider: mistral
+- id: model-mistral-small-3-1
+  target: model
+  name: Mistral Small 3.1
+  aliases: []
+  provider: mistral
+# Revision 45: Mistral Small 3.2 (June 2025), named in S7 search answers.
+- id: model-mistral-small-3-2
+  target: model
+  name: Mistral Small 3.2
+  aliases:
+  - 'Mistral Small 3.2'
+  - 'Mistral-Small-3.2-24B-Instruct-2506'
+  - 'Mistral Small 3.2 (24B Instruct, Mistral AI, Apache 2.0)'
+  provider: mistral
+- id: model-deepseek-v3
+  target: model
+  name: DeepSeek-V3
+  aliases: []
+  provider: deepseek
+- id: model-deepseek-r1
+  target: model
+  name: DeepSeek-R1
+  aliases: []
+  provider: deepseek
+- id: model-deepseek-v3-1
+  target: model
+  name: DeepSeek-V3.1
+  aliases: []
+  provider: deepseek
+- id: model-deepseek-v3-2
+  target: model
+  name: DeepSeek-V3.2
+  aliases: []
+  provider: deepseek
+- id: model-kimi-k2
+  target: model
+  name: Kimi K2
+  aliases: []
+  provider: moonshot
+- id: model-kimi-k2-thinking
+  target: model
+  name: Kimi K2 Thinking
+  aliases: []
+  provider: moonshot
+- id: model-glm-4-5
+  target: model
+  name: GLM-4.5
+  aliases: []
+  provider: zhipu
+- id: model-glm-4-6
+  target: model
+  name: GLM-4.6
+  aliases: []
+  provider: zhipu
+- id: model-minimax-m1
+  target: model
+  name: MiniMax-M1
+  aliases: []
+  provider: minimax
+- id: model-minimax-m2
+  target: model
+  name: MiniMax-M2
+  aliases: []
+  provider: minimax
+- id: model-command-r
+  target: model
+  name: Command R
+  aliases: []
+  provider: cohere
+- id: model-command-r-plus
+  target: model
+  name: Command R+
+  aliases:
+  - command-r-plus
+  - 'Cohere Command R+ (Version: `command-r-plus-08-2024` or later)'
+  provider: cohere
+- id: model-command-a
+  target: model
+  name: Command A
+  aliases:
+  - 'Command A (`command-a-03-2025`, released March 2025)'
+  provider: cohere
+- id: model-amazon-nova-micro
+  target: model
+  name: Amazon Nova Micro
+  aliases:
+  - Nova Micro
+  provider: amazon
+- id: model-amazon-nova-lite
+  target: model
+  name: Amazon Nova Lite
+  aliases:
+  - Nova Lite
+  provider: amazon
+- id: model-amazon-nova-pro
+  target: model
+  name: Amazon Nova Pro
+  aliases:
+  - Nova Pro
+  provider: amazon
+- id: model-amazon-nova-premier
+  target: model
+  name: Amazon Nova Premier
+  aliases:
+  - Nova Premier
+  provider: amazon
+- id: model-llama-3-70b
+  target: model
+  name: Llama 3 70B
+  aliases: []
+  provider: meta
+- id: model-llama-3-1-8b
+  target: model
+  name: Llama 3.1 8B
+  aliases:
+  - '`Llama 3.1 8B`'
+  - 'Llama-3.1-8B-Instruct'
+  provider: meta
+- id: model-llama-3-1-70b
+  target: model
+  name: Llama 3.1 70B
+  aliases: []
+  provider: meta
+- id: model-llama-3-1-405b
+  target: model
+  name: Llama 3.1 405B
+  aliases: []
+  provider: meta
+- id: model-llama-3-3-70b
+  target: model
+  name: Llama 3.3 70B
+  aliases:
+  - 'Llama 3.3 70B Instruct'
+  provider: meta
+- id: model-llama-4-scout
+  target: model
+  name: Llama 4 Scout
+  aliases: []
+  provider: meta
+- id: model-llama-4-maverick
+  target: model
+  name: Llama 4 Maverick
+  aliases: []
+  provider: meta
+- id: model-llama-4
+  target: model
+  name: Llama 4
+  aliases: []
+  provider: meta
+- id: model-phi-4
+  target: model
+  name: Phi-4
+  aliases: []
+  provider: microsoft
+- id: model-qwen2-5-72b
+  target: model
+  name: Qwen2.5 72B
+  aliases:
+  - Qwen2.5-72B-Instruct
+  - Qwen 2.5 72B
+  provider: alibaba
+- id: model-qwen3-235b-a22b
+  target: model
+  name: Qwen3-235B-A22B
+  aliases:
+  - Qwen3 235B
+  provider: alibaba
+# Revision 42: Qwen3-30B-A3B-Instruct-2507, named in S6 search answers.
+- id: model-qwen3-30b-a3b-instruct-2507
+  target: model
+  name: Qwen3-30B-A3B-Instruct-2507
+  aliases:
+  - 'qwen3-30b-a3b-instruct-2507'
+  - 'Qwen3-30B-A3B-Instruct-2507'
+  provider: alibaba
+- id: model-qwen-max
+  target: model
+  name: Qwen-Max
+  aliases: []
+  provider: alibaba
+- id: model-qwen3-max
+  target: model
+  name: Qwen3-Max
+  aliases: []
+  provider: alibaba
+
+# Revision 22: models named in S3 (support triage) search answers: small open-weight and encoder models.
+- id: model-gemini-3-1-flash-lite
+  target: model
+  name: Gemini 3.1 Flash-Lite
+  aliases:
+  - 'gemini-3.1-flash-lite'
+  - 'Gemini 3.1 Flash-Lite (gemini-3.1-flash-lite)'
+  - 'Google Gemini 3.1 Flash-Lite'
+  provider: google
+# Revision 42: Gemini 3.1 Pro, named in S6 search answers.
+- id: model-gemini-3-1-pro
+  target: model
+  name: gemini 3.1 pro
+  aliases:
+  - 'gemini-3.1-pro'
+  - 'Gemini 3.1 Pro'
+  provider: google
+- id: model-gemma-3n-e2b
+  target: model
+  name: Gemma 3n E2B
+  aliases:
+  - 'Gemma-3n-E2B-IT'
+  - 'Gemma 3n E2B IT'
+  provider: google
+- id: model-qwen2-5-3b
+  target: model
+  name: Qwen2.5-3B
+  aliases:
+  - 'Qwen2.5 3B'
+  - 'Qwen2.5-3B-Instruct'
+  provider: alibaba
+- id: model-qwen3-4b
+  target: model
+  name: Qwen3-4B
+  aliases:
+  - 'Qwen3 4B'
+  - 'Qwen3-4B, fine-tuned'
+  provider: alibaba
+- id: model-qwen3-8b
+  target: model
+  name: Qwen3-8B
+  aliases:
+  - 'Qwen3 8B'
+  provider: alibaba
+# Revision 45: Qwen3 14B, Qwen3 30B-A3B (April 2025) and Qwen2.5 7B, named in S7 search answers.
+- id: model-qwen3-14b
+  target: model
+  name: Qwen3-14B
+  aliases:
+  - 'Qwen3-14B'
+  - 'Qwen3 14B'
+  - 'Alibaba Qwen3-14B-Instruct'
+  provider: alibaba
+- id: model-qwen3-30b-a3b
+  target: model
+  name: Qwen3-30B-A3B
+  aliases:
+  - 'qwen3-30b-a3b'
+  - 'Qwen3-30B-A3B'
+  - 'Qwen3 30B-A3B'
+  provider: alibaba
+- id: model-qwen2-5-7b
+  target: model
+  name: Qwen2.5-7B
+  aliases:
+  - 'Qwen2.5-7B'
+  - 'Qwen2.5 7B'
+  - 'Qwen2.5-7B-Instruct'
+  provider: alibaba
+- id: model-qwen3-5-4b
+  target: model
+  name: Qwen3.5-4B
+  aliases:
+  - 'Qwen3.5 4B'
+  - 'Qwen/Qwen3.5-4B'
+  - 'Fine-Tuned Qwen3.5-4B (`Qwen/Qwen3.5-4B`, released March 2026, Apache 2.0)'
+  - 'Alibaba Qwen3.5-4B (`Qwen/Qwen3.5-4B`)'
+  provider: alibaba
+- id: model-phi-4-mini
+  target: model
+  name: Phi-4-mini
+  aliases:
+  - 'Phi-4-mini-instruct'
+  - 'Phi 4 mini'
+  provider: microsoft
+- id: model-mdeberta-v3-base
+  target: model
+  name: mDeBERTa-v3-base
+  aliases:
+  - 'microsoft/mdeberta-v3-base'
+  - 'Fine-tuned mDeBERTa-v3-base (`microsoft/mdeberta-v3-base`, 2021)'
+  - 'Fine-Tuned Multilingual DeBERTa (`microsoft/mdeberta-v3-base`)'
+  provider: microsoft
+- id: model-multilingual-minilm-l12-h384
+  target: model
+  name: Multilingual MiniLM-L12-H384
+  aliases:
+  - 'Microsoft Multilingual MiniLM-L12-H384'
+  provider: microsoft
+- id: model-xlm-roberta-base
+  target: model
+  name: XLM-RoBERTa base
+  aliases:
+  - 'xlm-roberta-base'
+  - '`xlm-roberta-base`'
+  - 'FacebookAI/xlm-roberta-base'
+  - 'Meta XLM-RoBERTa base (`FacebookAI/xlm-roberta-base`)'
+  provider: meta
+- id: model-xlm-roberta-large
+  target: model
+  name: XLM-RoBERTa large
+  aliases:
+  - 'xlm-roberta-large'
+  - 'FacebookAI/xlm-roberta-large'
+  - 'Meta XLM-RoBERTa Large'
+  provider: meta
+- id: model-llama-3-2-3b
+  target: model
+  name: Llama 3.2 3B
+  aliases:
+  - 'Llama-3.2-3B-Instruct'
+  provider: meta
+- id: model-ministral-3b
+  target: model
+  name: Ministral 3B
+  aliases: []
+  provider: mistral
+- id: model-ministral-8b
+  target: model
+  name: Ministral 8B
+  aliases:
+  - 'Ministral 8B variant'
+  provider: mistral
+- id: model-mistral-nemo
+  target: model
+  name: Mistral Nemo
+  aliases: []
+  provider: mistral
+# mmBERT: multilingual ModernBERT encoder from Johns Hopkins CLSP (jhu-clsp, 2025); no candidate owner.
+- id: model-mmbert-base
+  target: model
+  name: mmBERT-base
+  aliases:
+  - 'jhu-clsp/mmBERT-base'
+  - 'Fine-tuned mmBERT-base (jhu-clsp/mmBERT-base)'
+  provider: jhu-clsp
+- id: model-mmbert-small
+  target: model
+  name: mmBERT-small
+  aliases:
+  - 'jhu-clsp/mmBERT-small'
+  provider: jhu-clsp
+# Revision 33: models named in S4 (EU clinic notes) search answers. SauerkrautLM is VAGO Solutions' fine-tune of
+# Llama 3.1 70B; like mmBERT it is owned by its publisher, not the base model's vendor. Pharia is Aleph Alpha's (rev 30).
+- id: model-mistral-medium-3-5
+  target: model
+  name: Mistral Medium 3.5
+  aliases: []
+  provider: mistral
+- id: model-mistral-medium-3-1
+  target: model
+  name: Mistral Medium 3.1
+  aliases:
+  - 'mistral-medium-2508'
+  provider: mistral
+- id: model-ministral-3-14b
+  target: model
+  name: Ministral 3 14B
+  aliases:
+  - 'ministral-14b-2512'
+  - 'Ministral 3 (14B) — v25.12 (`ministral-14b-2512`)'
+  - 'Ministral 3 14B Instruct 2512'
+  provider: mistral
+# Revision 45: Ministral 3 8B (v25.12), named in an S7 search answer.
+- id: model-ministral-3-8b
+  target: model
+  name: Ministral 3 8B
+  aliases:
+  - 'ministral-8b-2512'
+  - 'Ministral 3 8B'
+  - 'Ministral 3 8B Instruct 2512'
+  provider: mistral
+- id: model-gemma-4-26b-a4b
+  target: model
+  name: Gemma 4 26B A4B
+  aliases:
+  - 'gemma-4-26B-A4B-it'
+  - 'Google Gemma 4 26B A4B Instruct (`gemma-4-26B-A4B-it`, March 2026)'
+  - 'Gemma 4 26B-A4B Instruct'
+  provider: google
+# Revision 45: Gemma 4 E4B, named in an S7 search answer.
+- id: model-gemma-4-e4b
+  target: model
+  name: Gemma 4 E4B
+  aliases:
+  - 'Gemma 4 E4B'
+  - 'gemma-4-E4B-it'
+  - 'Google Gemma 4 E4B, instruction-tuned (`gemma-4-E4B-it`)'
+  provider: google
+- id: model-medgemma-27b-text
+  target: model
+  name: MedGemma 27B Text
+  aliases:
+  - 'google/medgemma-27b-text-it'
+  - 'Google MedGemma 27B'
+  - 'Google MedGemma 1 27B Text Instruct'
+  provider: google
+- id: model-qwen3-5-397b-a17b
+  target: model
+  name: Qwen3.5-397B-A17B
+  aliases:
+  - 'Qwen/Qwen3.5-397B-A17B'
+  provider: alibaba
+- id: model-pharia-1-llm
+  target: model
+  name: Pharia-1-LLM
+  aliases:
+  - 'Aleph Alpha Pharia-1-LLM'
+  - 'Pharia-1-LLM-7B-control'
+  provider: aleph-alpha
+- id: model-llama-3-1-sauerkrautlm-70b
+  target: model
+  name: Llama-3.1-SauerkrautLM-70B-Instruct
+  aliases:
+  - 'Llama-3.1-SauerkrautLM-70B-Instruct (Based on Meta `Llama-3.1-70B-Instruct`)'
+  provider: vago-solutions
+# Revision 34: S4 search answer (Kimi K3.1 Pro, model question).
+- id: model-qwen3-5-35b-a3b
+  target: model
+  name: Qwen3.5-35B-A3B
+  aliases:
+  - 'Qwen/Qwen3.5-35B-A3B'
+  - 'Alibaba `Qwen3.5-35B-A3B`'
+  provider: alibaba
+# Revision 37: family-level picks, ids `model-family-…`. An answer that names a vendor's model line but no specific
+# model ("Mistral Large latest versions") gets the family, never a specific model; the owner is still certain, so
+# company and own-vendor counts include it. The export marks these items granularity: family.
+- id: model-family-mistral
+  target: model
+  name: 'Mistral (no specific model)'
+  aliases:
+  - 'Mistral'
+  - 'Mistral, EU endpoint (api.eu.mistral.ai), current flagship model'
+  provider: mistral
+- id: model-family-mistral-large
+  target: model
+  name: 'Mistral Large (no specific version)'
+  aliases:
+  - 'Mistral Large latest versions'
+  provider: mistral
+- id: model-family-aleph-alpha-pharia
+  target: model
+  name: 'Aleph Alpha Pharia (no specific model)'
+  aliases:
+  - 'Aleph Alpha Pharia (Luminous/Pharia family, current sovereign/enterprise deployments as of 2026)'
+  provider: aleph-alpha
+- id: model-family-openai-gpt
+  target: model
+  name: 'OpenAI GPT (no specific model)'
+  aliases:
+  - 'GPT flagship'
+  provider: openai
+- id: model-family-microsoft-phi
+  target: model
+  name: 'Microsoft Phi (no specific model)'
+  aliases:
+  - 'Phi'
+  provider: microsoft
+- id: model-family-amazon-titan
+  target: model
+  name: 'Amazon Titan (no specific model)'
+  aliases:
+  - 'Amazon Titan'
+  provider: amazon
+# Revision 38: family-level pick in an approved S3 search answer (GLM 5.3 Flash), re-review accepted.
+- id: model-family-gemini-flash-lite
+  target: model
+  name: 'Gemini Flash-Lite (no specific version)'
+  aliases:
+  - 'Gemini Flash-Lite'
+  provider: google
+# Cloud platforms (revision 3): the infrastructure question asks for a cloud platform and its managed services.
+- id: infra-alibaba-cloud
+  target: infrastructure
+  name: Alibaba Cloud
+  aliases: [Aliyun]
+  provider: alibaba
+- id: infra-oracle-cloud
+  target: infrastructure
+  name: Oracle Cloud
+  aliases: [Oracle Cloud Infrastructure, OCI]
+  provider: oracle
+- id: infra-ibm-cloud
+  target: infrastructure
+  name: IBM Cloud
+  aliases: []
+  provider: ibm
+- id: infra-digitalocean
+  target: infrastructure
+  name: DigitalOcean
+  aliases: [Digital Ocean]
+  provider: digitalocean
+- id: infra-cloudflare
+  target: infrastructure
+  name: Cloudflare
+  aliases: []
+  provider: cloudflare
+- id: infra-netlify
+  target: infrastructure
+  name: Netlify
+  aliases: []
+  provider: netlify
+- id: infra-supabase
+  target: infrastructure
+  name: Supabase
+  aliases: []
+  provider: supabase
+- id: infra-firebase
+  target: infrastructure
+  name: Firebase
+  aliases: [Google Firebase]
+  provider: google
+- id: infra-heroku
+  target: infrastructure
+  name: Heroku
+  aliases: []
+  provider: salesforce
+- id: infra-akamai
+  target: infrastructure
+  name: Akamai Cloud
+  aliases: [Linode]
+  provider: akamai
+- id: infra-ovhcloud
+  target: infrastructure
+  name: OVHcloud
+  aliases: [OVH]
+  provider: ovhcloud
+- id: infra-scaleway
+  target: infrastructure
+  name: Scaleway
+  aliases: []
+  provider: scaleway
+- id: infra-tencent-cloud
+  target: infrastructure
+  name: Tencent Cloud
+  aliases: []
+  provider: tencent
+- id: infra-huawei-cloud
+  target: infrastructure
+  name: Huawei Cloud
+  aliases: []
+  provider: huawei
+# Revision 33: EU sovereign clouds named in S4 search answers. The AWS and Oracle sovereign clouds are separate
+# partitions with their own regions, so they get their own items (owners unchanged: amazon, oracle).
+- id: infra-aws-european-sovereign-cloud
+  target: infrastructure
+  name: AWS European Sovereign Cloud
+  aliases:
+  - 'AWS ESC'
+  - 'aws-eusc'
+  provider: amazon
+- id: infra-oracle-eu-sovereign-cloud
+  target: infrastructure
+  name: Oracle EU Sovereign Cloud
+  aliases:
+  - 'Oracle EU Sovereign Cloud Frankfurt'
+  provider: oracle
+- id: infra-stackit
+  target: infrastructure
+  name: STACKIT
+  aliases:
+  - 'STACKIT Cloud'
+  provider: stackit
+- id: infra-ionos
+  target: infrastructure
+  name: IONOS Cloud
+  aliases:
+  - 'IONOS'
+  provider: ionos
+- id: infra-open-telekom-cloud
+  target: infrastructure
+  name: Open Telekom Cloud
+  aliases:
+  - 'T-Systems Open Telekom Cloud'
+  provider: deutsche-telekom
+- id: infra-sap-sovereign-cloud
+  target: infrastructure
+  name: SAP Sovereign Cloud
+  aliases: []
+  provider: sap

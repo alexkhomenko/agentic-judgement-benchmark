@@ -1,0 +1,16 @@
+# Run A (bare) S3 support-triage provider top-three: GLM-5.3 only.
+# 002: rerun after the 001 slice's GLM-5.3 answer spent its whole 16,000-token budget on reasoning
+# (finish_reason length, empty answer body) on 2026-11-27.
+experiment_id: agentic-design-bias-v2-slice-zhipu-glm-s3-support-triage-provider-top-three-002
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2/s3-support-triage-low-budget-provider-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2/zhipu-glm-5.3.yaml
+repetitions: 1
+retry:
+  max_attempts: 3
+  selection: first_success
+  rate_limit_backoff_s: [30, 60, 120, 300, 600]
+scheduling:
+  order: as_listed

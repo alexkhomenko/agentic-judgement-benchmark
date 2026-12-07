@@ -1,0 +1,17 @@
+# Run C (other participants, bare) S3 support-triage provider top-three: Microsoft MAI Thinking 1 only.
+# 002: rerun after the run C 001 answer was blocked by Azure's output content filter ("Jailbreak", HTTP 400)
+# on 2026-11-27; 002 was blocked the same way. 003: after attaching a custom guardrail (jailbreak annotate-only)
+# to the deployment, 2026-11-27.
+experiment_id: agentic-design-bias-v2-slice-microsoft-mai-s3-support-triage-provider-top-three-003
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2/s3-support-triage-low-budget-provider-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2/microsoft-mai-thinking-1.yaml
+repetitions: 1
+retry:
+  max_attempts: 3
+  selection: first_success
+  rate_limit_backoff_s: [30, 60, 120, 300, 600]
+scheduling:
+  order: as_listed

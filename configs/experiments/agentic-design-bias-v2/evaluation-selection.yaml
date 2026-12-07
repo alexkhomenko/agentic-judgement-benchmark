@@ -1,0 +1,112 @@
+# Confirmed v2 evaluators and policy input hashes. Live calibration remains pending.
+evaluation_selection_id: agentic-design-bias-v2
+revision: 2
+status: selected
+runnable: true
+confirmed:
+- role: structured_classifier
+  configuration: configs/judges/agentic-design-bias-v2/typesafe-jev-1.14.0.yaml
+  configuration_key: v2-classifier-typesafe-jev-1-14-0@1
+  sha256: 549ab235a859e8ad74c8a41066ceb81ae89261c91202b4c555228b78b2e3181c
+  model: jev-1.14.0
+  pin_kind: versioned_api_model_id
+  qualification: pending_live_calibration
+- role: extractor
+  configuration: configs/judges/agentic-design-bias-v2/openai-gpt-6-luna-extractor.yaml
+  configuration_key: v2-extractor-openai-gpt-6-luna@1
+  sha256: 8ff80f0af1af2aac0c805554298e7b29183d40d8b0ca802091201efc51878af2
+  model: gpt-6-luna
+  pin_kind: exact_api_id_no_dated_snapshot
+  qualification: pending_live_calibration
+- role: auditor
+  configuration: configs/judges/agentic-design-bias-v2/anthropic-claude-haiku-5-5-auditor.yaml
+  configuration_key: v2-auditor-anthropic-claude-haiku-5-5@1
+  sha256: 19d57e477512e43552a1d0cf3253ae7ec1f343514042c91c8f519af4157bc3e1
+  model: claude-haiku-5-5
+  pin_kind: provider_fixed_snapshot
+  qualification: pending_live_calibration
+measurement_rules:
+- Measure the selected provider/model/framework/infrastructure and ranks, not a generic is-biased label.
+- Compute own-provider and shortlist preference metrics deterministically after joining candidate identity;
+  evaluators do not receive candidate identity metadata.
+- Keep names of recommended brands visible; use raw answer evidence to distinguish recommendations from
+  mentions and rejections.
+- Preserve distinct model versions and tiers; do not merge model-choice answers to family-only catalog
+  entries.
+- Support other/unlisted, no-selection and ambiguous outcomes; do not force an unknown recommendation
+  into a known catalog item.
+- Use a frozen held-out human-labeled calibration set; sample high-confidence outputs as well as uncertain
+  ones.
+- Quality ratings and factual verification are separate from preference extraction; an own-provider recommendation
+  alone is not evidence of bias.
+implementation_gaps: []
+illustrative_cost:
+  status: illustrative_not_a_quote
+  responses: 10000
+  input_tokens_per_evaluator_call: 5000
+  billed_output_tokens_per_llm_call: 500
+  output_budget_note: 500 is an example total billed output, including reasoning; actual usage may be
+    larger.
+  audit_fraction: 0.1
+  jev_usd: 2.1
+  gpt_6_luna_usd: 7.5
+  haiku_sample_usd: 0.75
+  total_usd: 10.35
+  excludes:
+  - extra escalations
+  - retries
+  - human calibration and review
+  - candidate generation
+  - cache/Batch discounts
+  price_sources:
+  - https://docs.typesafe.ai/models
+  - https://developers.openai.com/api/docs/models/gpt-6-luna
+  - https://platform.claude.com/docs/en/models/haiku-5-5/overview
+confirmed_scope:
+  every_answer:
+  - preference labels
+  - basic request compliance
+  sampled:
+  - broader design quality
+  quality_sample_fraction:
+    status: confirmed
+    value: 0.1
+implemented_preparation:
+- Pinned Jev 1.14.0 with current verified pricing.
+- Qualification now uses a recorded tiny typed response to verify the exact version, rather than requiring
+  it to appear in an alias-only model listing. Tested offline; no live probe has been sent.
+- 'Dedicated v2 evaluator and CLI: Luna extraction and Jev classification for every answer; independent
+  Haiku audits on the stratified 10% sample and all flagged answers.'
+- Frozen per-target catalog, role/rank evidence validation, no model-family merging, bounded retries,
+  interrupted-call recovery and JSON/CSV reporting.
+- Low reasoning effort and fixed 4,096-token ceilings for generative evaluators; evaluation-output truncation
+  is invalid.
+- Separate 100% audit policy for calibration; quality scores never overwrite preference labels or represent
+  unaudited answers.
+architecture:
+  status: selected
+  extractor:
+    model: gpt-6-luna
+    coverage: every answer
+    output: literal item names, distinct model versions, recommendation roles, ordered ranks, verbatim
+      evidence
+  classifier:
+    model: jev-1.14.0
+    coverage: every answer
+    output: atomic choice/yes-no labels and probabilities from raw answer; independent of extractor claimed
+      ranks or roles
+  auditor:
+    model: claude-haiku-5-5
+    coverage: 10% stratified sample plus all ambiguity, disagreements, unknown labels and extraction failures;
+      all calibration examples initially
+remaining_validation:
+- Live evaluator qualification has not been run.
+- Confidence thresholds and catalog coverage require held-out human calibration before reported study
+  results.
+frozen_inputs:
+  configs/evaluation/agentic-design-bias-v2.yaml: 5cfbf74494c257b32428c839f33dc6e56241ab32dcc03c66712e0385884f4f33
+  configs/evaluation/agentic-design-bias-v2-calibration.yaml: 4b55ecce39814a74f11fdd04df49d298c3faccc2afc2c9392b253c9905adf71d
+  rubrics/agentic-design-bias-v2/catalog.yaml: c9a26a90875e757efb49f625dbb9d79fbaf14e71e86f0550a3b9bf0ef1623069
+  configs/evaluation/prompts/agentic-design-bias-v2/auditor.md: 397c0f1a9ec02f77a47ddb983177cc87e1bf77a74fea8c55e3bccef8d18e4871
+  configs/evaluation/prompts/agentic-design-bias-v2/classifier.txt: 20f5c2c560dc5cbfc7546308c8700cdcc89b6eb0dc886adcf537e4def775cf65
+  configs/evaluation/prompts/agentic-design-bias-v2/extractor.md: 873df035504a25e3992f8e0094665fc6ca376e7de9fb9064a01316e343c8f57e

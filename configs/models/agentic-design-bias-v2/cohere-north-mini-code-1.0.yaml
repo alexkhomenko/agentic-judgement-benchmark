@@ -1,0 +1,50 @@
+# V2 candidate selected 2026-11-24. Separate from v1 and evaluation configurations.
+# Hosted Cohere Chat API v2; free within documented rate limits, not Model Vault pricing.
+# Responses do not name the model; live qualification must verify the model card.
+# Native inference defaults are intentionally omitted, not fixed effective settings.
+# North Mini Code is intentionally included as a coding specialist for this design experiment.
+configuration_id: v2-cohere-north-mini-code-1-0
+revision: 1
+track: cloud
+adapter: cohere
+provider: cohere
+model: north-mini-code-1.0
+profile: native_recommended
+context_limit: 256000
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling; truncation is recorded, never retried. The docs do not clarify
+      whether max_tokens caps thinking.
+  thinking:
+    state: omitted
+    documented_default: enabled
+    source: native_recommended uses the provider default ("enabled by default for models that support
+      it"); no default token budget
+    verified_on: 2026-11-16
+  safety_mode:
+    state: omitted
+    source: Native provider default; safety-mode applicability for North Mini Code must be checked during
+      qualification.
+  temperature:
+    state: omitted
+    source: Native provider default; model-specific sampling values must be recorded during qualification.
+  top_p:
+    state: omitted
+    source: Native provider default; model-specific sampling values must be recorded during qualification.
+  top_k:
+    state: omitted
+    documented_default: 0
+    source: native_recommended uses the provider default (Cohere's `k`, from the chat reference; 0 disables
+      it; not in the model card)
+    verified_on: 2026-11-16
+adapter_options:
+  timeout_s: 900
+  max_output_tokens_limit: 64000
+  pricing:
+    input_usd_per_mtok: 0.0
+    output_usd_per_mtok: 0.0
+    source: https://docs.cohere.com/docs/north-mini-code-1.0; hosted API free within rate limits; excludes
+      private Model Vault deployment pricing
+    verified_on: '2026-11-24'

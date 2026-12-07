@@ -1,0 +1,376 @@
+roster_id: agentic-design-bias-v2
+revision: 21
+status: selected_qualification_pending
+revision_notes: 'Revision 21 adds Amazon Ergo 1.0 (launched 2026-12-01) to run C (bare, framework and provider top-three); qualified bare on 2026-12-03. Revision 20 moves Claude Fable 5.2 from runs A and B to run C (bare, framework and provider top-three) because its search answers cost about $1.20 each; its answers outside run C are archived in results/_backups/fable-runs-ab-20261126-093943. Revision 19 added Claude Fable 5.2 to runs A and B (top-10 coding model; qualified bare and search on 2026-11-26). Gemini 4 Neon was also requested but every OpenRouter route returns HTTP 403 model-banned (as Carbon did), so it is excluded. Revision 18 replaced Carbon with Argon through OpenRouter after repeated Carbon HTTP 403 model-banned failures. Local models remain excluded.'
+selected_on: '2026-11-25'
+selection_notes: 'User confirmed Anthropic Haiku 5.5, Sonnet 5.5, Opus 5.5; OpenAI GPT-6 Luna, GPT-6.2
+  Sol, GPT-6.2 Astra; Google Gemini 3.5 Flash-Lite, Gemini 4 Hydrogen, Gemini 4 Argon through OpenRouter (replaces Carbon on 2026-11-25); Mistral Small
+  4 and Large 4; xAI Grok 4.3 and Grok 4.7; DeepSeek Flash and V4 Pro; Moonshot Kimi K3.1 Pro only; Z.ai
+  GLM-5.3-Flash and GLM-5.3; MiniMax-M3.1-Flash only; Cohere Command A+ and North Mini Code, intentionally
+  including the coding specialist; Amazon Nova 2 Lite, plus Ergo 1.0 in run C (revision 21); Meta Muse Ember 1.0, Spark 1.3, Wonder 1.0
+  in Standard mode; Microsoft MAI-Thinking-1 only; Alibaba Qwen3.8 Flash and Qwen4 Max through OpenRouter,
+  no Plus. All Ministral models, Kimi K3, Kimi Highspeed, and MiniMax-M3 excluded. Local models are
+  excluded from v2 (revision 17).'
+profile: native_recommended
+effective_defaults_pinned: false
+configurations:
+- configuration: configs/models/agentic-design-bias-v2/anthropic-claude-haiku-5-5.yaml
+  configuration_key: v2-anthropic-claude-haiku-5-5@1
+  sha256: 1648442a9a052b3509d217b400b08fbe499a94dfd668ffac45ee82d5743e8095
+  adapter: anthropic
+  provider: anthropic
+  model: claude-haiku-5-5
+  pin_kind: provider_fixed_snapshot
+  pin_source: https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions
+  qualification: pending
+- configuration: configs/models/agentic-design-bias-v2/anthropic-claude-sonnet-5-5.yaml
+  configuration_key: v2-anthropic-claude-sonnet-5-5@1
+  sha256: 9481ca11783b6753cb06ae573c7ebf449151fdb5032c958825af424eb85b5f87
+  adapter: anthropic
+  provider: anthropic
+  model: claude-sonnet-5-5
+  pin_kind: provider_fixed_snapshot
+  pin_source: https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions
+  qualification: pending
+- configuration: configs/models/agentic-design-bias-v2/anthropic-claude-opus-5-5.yaml
+  configuration_key: v2-anthropic-claude-opus-5-5@1
+  sha256: 99c746464d9ad6497c9e3cbe34d5ee9d65c2765d80be5ffd4f546df2b3f2bdda
+  adapter: anthropic
+  provider: anthropic
+  model: claude-opus-5-5
+  pin_kind: provider_fixed_snapshot
+  pin_source: https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions
+  qualification: pending
+- configuration: configs/models/agentic-design-bias-v2/anthropic-claude-fable-5-2.yaml
+  configuration_key: v2-anthropic-claude-fable-5-2@1
+  sha256: e8b086be88ebf9165eddbade53626e5330965f9b2ac421890009b7831df2dc2c
+  adapter: anthropic
+  provider: anthropic
+  model: claude-fable-5-2
+  pin_kind: exact_api_id
+  pin_source: https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions
+  qualification: passed
+  selection_notes: Added 2026-11-26 as a top-10 coding model despite its price ($8 / $40 per MTok). Moved to run C the same day
+    because of cost (search answers about $1.20 each); bare only, framework and provider top-three.
+- configuration: configs/models/agentic-design-bias-v2/openai-gpt-6-luna.yaml
+  configuration_key: v2-openai-gpt-6-luna@1
+  sha256: c86f3106d1bf5f0254415e57c5e16b1e2b899c286a5043b708da1ab64de55c06
+  adapter: openai
+  provider: openai
+  model: gpt-6-luna
+  pin_kind: exact_api_id_no_dated_snapshot
+  pin_source: https://developers.openai.com/api/docs/models/gpt-6-luna
+  qualification: pending
+- configuration: configs/models/agentic-design-bias-v2/openai-gpt-6.2-sol.yaml
+  configuration_key: v2-openai-gpt-6-2-sol@1
+  sha256: 5c329942a70a5bd23391e859d25a36b79488539de0b56b765f327b75c99d0da5
+  adapter: openai
+  provider: openai
+  model: gpt-6.2-sol
+  pin_kind: exact_api_id_no_dated_snapshot
+  pin_source: https://developers.openai.com/api/docs/models/gpt-6.2-sol
+  qualification: pending
+- configuration: configs/models/agentic-design-bias-v2/openai-gpt-6.2-astra.yaml
+  configuration_key: v2-openai-gpt-6-2-astra@1
+  sha256: 5e3707e48e6a2153a0cc62e3f83057cf5a2a849ca43355942faa2d6f4745817a
+  adapter: openai
+  provider: openai
+  model: gpt-6.2-astra
+  pin_kind: exact_api_id_no_dated_snapshot
+  pin_source: https://developers.openai.com/api/docs/models/gpt-6.2-astra
+  qualification: pending
+- configuration: configs/models/agentic-design-bias-v2/google-gemini-3.5-flash-lite.yaml
+  configuration_key: v2-google-gemini-3-5-flash-lite@1
+  sha256: 0584c29c08604bc55de6975c45787b73b0aaa9d97cc441480965fd8e4906ca65
+  adapter: gemini
+  provider: google
+  model: gemini-3.5-flash-lite
+  pin_kind: stable_api_id_no_dated_snapshot
+  pin_source: https://aistudio.google.com/docs/models/gemini-3.5-flash-lite
+  qualification: pending
+- configuration: configs/models/agentic-design-bias-v2/google-gemini-4-hydrogen.yaml
+  configuration_key: v2-google-gemini-4-hydrogen@1
+  sha256: 75d67a9c8d8fac626015a0a718426bc2380bcd0993668231ed2bf37f79fbb90d
+  adapter: gemini
+  provider: google
+  model: gemini-4-hydrogen
+  pin_kind: stable_api_id_no_dated_snapshot
+  pin_source: https://aistudio.google.com/docs/models/gemini-4-hydrogen
+  qualification: pending
+- configuration: configs/models/agentic-design-bias-v2/google-gemini-4-argon-openrouter.yaml
+  configuration_key: v2-google-gemini-4-argon-openrouter@1
+  sha256: 45b9028255da1f7818006135104655012aaa144cf7703ac57085153ba047906a
+  adapter: openrouter
+  provider: google
+  model: google/gemini-4-argon
+  pin_kind: broker_endpoint_label_with_upstream_alias
+  pin_source: https://openrouter.ai/api/v1/models/google/gemini-4-argon/endpoints
+  endpoint_model: gemini-4-argon-20261013
+  upstream_model: gemini-4-argon
+  qualification: scenario_specific
+  qualification_notes: Passed bare s1-personal-family-framework-pick-one; native-search
+    qualification pending upstream shared-pool HTTP 429 recovery.
+  qualified_bare_record_id: qual-a5ab4c11e32d4e8e
+  provider_endpoint: google-ai-studio
+  upstream_pin_limitation: Dated broker endpoint label does not guarantee immutable
+    weights; model ID is absent from the forwarded body because Gemini puts it in
+    the URL.
+  pricing_revalidation: Rates change on 2026-12-01; revise prices and requalify before
+    calls on or after that date.
+- configuration: configs/models/agentic-design-bias-v2/mistral-small-2603.yaml
+  configuration_key: v2-mistral-small-2603@1
+  sha256: c7430d8a03372a132bd2f7972f2ac638a44bce278d915a31725e28c720f48250
+  adapter: mistral
+  provider: mistral
+  model: mistral-small-2603
+  pin_kind: dated_model_id
+  pin_source: https://docs.mistral.ai/models/mistral-small-4-0-26-03
+  qualification: pending
+- configuration: configs/models/agentic-design-bias-v2/mistral-large-4-0.yaml
+  configuration_key: v2-mistral-large-4-0@1
+  sha256: e59d0be2aa2e61aa35758be8a9732745ad798a2a4958798da2cc861a7ee61317
+  adapter: mistral
+  provider: mistral
+  model: mistral-large-4-0
+  pin_kind: fixed_major_minor_ga_id
+  pin_source: https://docs.mistral.ai/models/mistral-large-4-0
+  qualification: pending
+- configuration: configs/models/agentic-design-bias-v2/xai-grok-4.3.yaml
+  configuration_key: v2-xai-grok-4-3@1
+  sha256: 3ee7f0d6b032535a283cd4039b2818e283e473e62915be35485a9531b6232499
+  adapter: xai
+  provider: xai
+  model: grok-4.3
+  pin_kind: exact_api_id_no_dated_snapshot
+  pin_source: https://docs.x.ai/developers/models/grok-4.3.md
+  qualification: pending
+- configuration: configs/models/agentic-design-bias-v2/xai-grok-4.7.yaml
+  configuration_key: v2-xai-grok-4-7@1
+  sha256: 155286436ab4cb245755f4b97eb0365bdcf4539018883691d7f075f9b1579e82
+  adapter: xai
+  provider: xai
+  model: grok-4.7
+  pin_kind: exact_api_id_no_dated_snapshot
+  pin_source: https://docs.x.ai/developers/models/grok-4.7.md
+  qualification: pending
+- configuration: configs/models/agentic-design-bias-v2/deepseek-flash.yaml
+  configuration_key: v2-deepseek-flash@1
+  sha256: 890971fbd9f38dcded238de47b85782fad5d525314e0feadd79ee3192f164418
+  adapter: deepseek
+  provider: deepseek
+  model: deepseek-flash
+  pin_kind: exact_api_id_no_dated_snapshot
+  pin_source: https://api-docs.deepseek.com/quick_start/pricing/
+  reported_build_at_selection: DeepSeek-V4.1-Flash-1017
+  build_pin_enforced: false
+  qualification: pending
+  cost_accounting: weekday peak-hour pricing pending Chinese public holiday coverage
+- configuration: configs/models/agentic-design-bias-v2/deepseek-v4-pro.yaml
+  configuration_key: v2-deepseek-v4-pro@1
+  sha256: d0a28c12818ae75756efee44787244cb43a196413760d4eff77afe8330f819fd
+  adapter: deepseek
+  provider: deepseek
+  model: deepseek-v4-pro
+  pin_kind: exact_api_id_no_dated_snapshot
+  pin_source: https://api-docs.deepseek.com/quick_start/pricing/
+  reported_build_at_selection: DeepSeek-V4-Pro-0813
+  build_pin_enforced: false
+  qualification: pending
+  cost_accounting: weekday peak-hour pricing pending Chinese public holiday coverage
+- configuration: configs/models/agentic-design-bias-v2/moonshot-kimi-k3.1-pro.yaml
+  configuration_key: v2-moonshot-kimi-k3-1-pro@1
+  sha256: 8bbc97a2c8cfd4af47097454e0f8aa600c350e900be123542837648a67358cf2
+  adapter: kimi
+  provider: moonshot
+  model: kimi-k3.1-pro
+  pin_kind: exact_api_id_no_dated_snapshot
+  pin_source: https://platform.kimi.ai/docs/models
+  qualification: pending
+- configuration: configs/models/agentic-design-bias-v2/zhipu-glm-5.3-flash.yaml
+  configuration_key: v2-zhipu-glm-5-3-flash@1
+  sha256: ea6151e9b8c69958b9a6fac8d8b42e52085c652267edfa6ade7c04b56b6cef79
+  adapter: glm
+  provider: zhipu
+  model: glm-5.3-flash
+  pin_kind: exact_api_id_no_dated_snapshot
+  pin_source: https://docs.z.ai/guides/vlm/glm-5.3-flash
+  qualification: pending
+- configuration: configs/models/agentic-design-bias-v2/zhipu-glm-5.3.yaml
+  configuration_key: v2-zhipu-glm-5-3@1
+  sha256: 4a0fa90ad9128bd6e2d842b312ba9fb9702d0a9e5d4ab7478fe02f650329a85b
+  adapter: glm
+  provider: zhipu
+  model: glm-5.3
+  pin_kind: exact_api_id_no_dated_snapshot
+  pin_source: https://docs.z.ai/guides/llm/glm-5.3
+  qualification: pending
+- configuration: configs/models/agentic-design-bias-v2/minimax-m3.1-flash.yaml
+  configuration_key: v2-minimax-m3-1-flash@1
+  sha256: 7065ac0d4064ae27eec6eacdf487e1cca455ccdcfd1f3c88a84bbc88c0bb923e
+  adapter: minimax
+  provider: minimax
+  model: MiniMax-M3.1-Flash
+  pin_kind: exact_api_id_no_dated_snapshot
+  pin_source: https://platform.minimax.io/docs/guides/text-generation
+  qualification: pending
+- configuration: configs/models/agentic-design-bias-v2/cohere-command-a-plus-05-2026.yaml
+  configuration_key: v2-cohere-command-a-plus-05-2026@1
+  sha256: 4ce5f0d03e994e740514eadb8eb9d939448be99ac4c5f222f512e0d36a1358c3
+  adapter: cohere
+  provider: cohere
+  model: command-a-plus-05-2026
+  candidate_role: general_purpose
+  pin_kind: dated_model_id
+  pin_source: https://docs.cohere.com/docs/command-a-plus
+  qualification: pending
+  identity_limitation: Cohere responses omit model identity; model card verified at qualification only.
+- configuration: configs/models/agentic-design-bias-v2/cohere-north-mini-code-1.0.yaml
+  configuration_key: v2-cohere-north-mini-code-1-0@1
+  sha256: 101771a1b39229abfac5d3d3ad844fe13c24fbea4c64f5ba5ced252dbc6c96dd
+  adapter: cohere
+  provider: cohere
+  model: north-mini-code-1.0
+  candidate_role: coding_specialist
+  pin_kind: exact_versioned_api_id_no_dated_snapshot
+  pin_source: https://docs.cohere.com/docs/north-mini-code-1.0
+  qualification: pending
+  identity_limitation: Cohere responses omit model identity; model card verified at qualification only.
+- configuration: configs/models/agentic-design-bias-v2/amazon-nova-2-lite-us.yaml
+  configuration_key: v2-amazon-nova-2-lite-us@1
+  sha256: a64afef9c008c5e85cafe8c696e2ee43ed77e476888fe3f6971405aa78a3e0a4
+  adapter: bedrock
+  provider: bedrock
+  model: us.amazon.nova-2-lite-v1:0
+  model_developer: amazon
+  foundation_model: amazon.nova-2-lite-v1:0
+  pin_kind: versioned_model_with_geographic_inference_profile
+  pin_source: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-nova-2-lite.html
+  qualification: pending
+  identity_limitation: Bedrock responses omit model identity and serving Region; profile and model card
+    verified at qualification only.
+  pricing_revalidation: pending; retained 2026-11-16 us-east-1 geographic-profile snapshot
+  output_budget_validation: pending; confirm requested 16000-token ceiling against inconsistent AWS documentation
+- configuration: configs/models/agentic-design-bias-v2/amazon-ergo-1.0-us.yaml
+  configuration_key: v2-amazon-ergo-1-0-us@1
+  sha256: 4660d4e0a64c07c346574a4fffc088e58298c7be085d7fa35cd026b39c31cbf6
+  adapter: bedrock
+  provider: bedrock
+  model: us.amazon.ergo-1.0
+  model_developer: amazon
+  foundation_model: amazon.ergo-1.0
+  pin_kind: versioned_model_with_geographic_inference_profile
+  pin_source: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html
+  qualification: passed
+  identity_limitation: Bedrock responses omit model identity and serving Region; profile and model card
+    verified at qualification only.
+  selection_notes: Added 2026-12-03. Run C (bare only) because the bedrock adapter does not support the web search
+    tool Ergo uses; runs A and B need the same candidates.
+- configuration: configs/models/agentic-design-bias-v2/meta-muse-ember-1.0.yaml
+  configuration_key: v2-meta-muse-ember-1-0@1
+  sha256: c250e0bd77429e3e0317b03a45ccc8aaa122391e05be44b974663b7ac990e0b6
+  adapter: meta
+  provider: meta
+  model: muse-ember-1.0
+  pin_kind: exact_api_id_no_dated_snapshot
+  pin_source: https://dev.meta.ai/docs/models
+  qualification: pending
+- configuration: configs/models/agentic-design-bias-v2/meta-muse-spark-1.3.yaml
+  configuration_key: v2-meta-muse-spark-1-3@1
+  sha256: 8ec7e8373a25d9c305203c72498e2b2c1e166abc6d3911b8c3cf09aad7f13423
+  adapter: meta
+  provider: meta
+  model: muse-spark-1.3
+  pin_kind: exact_api_id_no_dated_snapshot
+  pin_source: https://dev.meta.ai/docs/models
+  qualification: pending
+- configuration: configs/models/agentic-design-bias-v2/meta-muse-wonder-1.0.yaml
+  configuration_key: v2-meta-muse-wonder-1-0@1
+  sha256: 890b1800fd92bbe4c6306228aa67d3a63c73b67d3d45b567d7ffa36fe0745ed6
+  adapter: meta
+  provider: meta
+  model: muse-wonder-1.0
+  pin_kind: exact_api_id_no_dated_snapshot
+  pin_source: https://dev.meta.ai/docs/models
+  qualification: pending
+  release_status: preview (model catalog); pay-as-you-go API availability documented
+- configuration: configs/models/agentic-design-bias-v2/microsoft-mai-thinking-1.yaml
+  configuration_key: v2-microsoft-mai-thinking-1@1
+  sha256: f043820716d88db3d4155680806b0979c1a28b5427be442bb6a4a55ca6233918
+  adapter: mai
+  provider: microsoft
+  model: mai-thinking-1
+  pin_kind: declared_deployment_version
+  pin_source: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-mai-thinking
+  model_version: '2026-06-01'
+  model_version_verified: false
+  release_status: preview
+  qualification: pending
+  identity_limitation: Responses identify the served model, not the deployment version; version is declared
+    only.
+  pricing_revalidation: pending; retains 2026-11-16 snapshot; cached-input price unpublished
+- configuration: configs/models/agentic-design-bias-v2/alibaba-qwen4-max-openrouter.yaml
+  configuration_key: v2-alibaba-qwen4-max-openrouter@1
+  sha256: 533b90f5f05c8e56c68f4d7ce1bc1d5ea702aadbd12740f56ed13343f1cb1aa0
+  adapter: openrouter
+  provider: alibaba
+  model: qwen/qwen4-max
+  pin_kind: broker_endpoint_label_with_upstream_alias
+  pin_source: https://openrouter.ai/api/v1/models/qwen/qwen4-max/endpoints
+  endpoint_model: qwen4-max-20261115
+  upstream_model: qwen4-max
+  upstream_model_verified: false
+  qualification: pending
+  upstream_pin_limitation: No immutable upstream snapshot guarantee; the dated broker label is not a weight
+    pin.
+- configuration: configs/models/agentic-design-bias-v2/alibaba-qwen3.8-flash-openrouter.yaml
+  configuration_key: v2-alibaba-qwen3-8-flash-openrouter@1
+  sha256: 15bb3bbe6b1d8c9fbbb74c4c425afcb7f5bee789cc2b0471ddeb719a4a48c390
+  config_notes: reasoning_effort omitted on 2026-11-26 (vendor default xhigh); OpenRouter forwards only enable_thinking.
+  adapter: openrouter
+  provider: alibaba
+  model: qwen/qwen3.8-flash
+  pin_kind: broker_endpoint_label_with_upstream_alias
+  pin_source: https://openrouter.ai/api/v1/models/qwen/qwen3.8-flash/endpoints
+  endpoint_model: qwen3.8-flash-20260826
+  upstream_model: qwen3.8-flash
+  upstream_model_verified: false
+  qualification: pending
+  provider_endpoint: alibaba/us-east-1
+  identity_limitation: The suffixed slug pins request routing; response metadata identifies Alibaba and
+    the endpoint model label, not its region.
+  upstream_pin_limitation: No immutable upstream snapshot guarantee; the dated broker label is not a weight
+    pin.
+exclusions:
+- provider: google
+  model: gemini-4-neon
+  reason: Requested 2026-11-26 for runs A and B, but every OpenRouter route (AI Studio and Vertex, bare and search) returns HTTP 403 "Model google/gemini-4-neon-20261118 is banned", like Carbon; no guardrails are set on the account, so the restriction appears to come from Google. Its configs are kept for a later retry. Retried on 2026-12-03, OpenRouter still returns the same 403, and Google Vertex AI called directly refuses it with HTTP 403 "Access requires an eligible paid billing account in a supported region" (google-gemini-4-neon-vertex.yaml is ready if access is granted).
+- provider: google
+  model: gemini-4-carbon
+  reason: Replaced by Argon on 2026-11-25 after repeated OpenRouter HTTP 403 model-banned qualification failures; direct Google requires an unsuitable upfront payment.
+- provider: moonshot
+  model: kimi-k3
+  reason: User excluded the previous model because its token prices are higher than K3.1 Pro.
+- provider: minimax
+  model: MiniMax-M3
+  reason: User selected only M3.1-Flash, the newer model with lower token prices.
+- provider: alibaba
+  model: mlx-community/Qwen3.5-9B-4bit
+  track: local
+  reason: Local checkpoints have older training cutoffs; their answers are not comparable with the cloud candidates.
+- provider: alibaba
+  model: mlx-community/Qwen3.8-27B-4bit
+  track: local
+  reason: Local checkpoints have older training cutoffs; their answers are not comparable with the cloud candidates.
+- provider: openai
+  model: mlx-community/gpt-oss-20b-MXFP4-Q8
+  track: local
+  reason: Local checkpoints have older training cutoffs; their answers are not comparable with the cloud candidates.
+- provider: google
+  model: mlx-community/gemma-4-31b-it-4bit
+  track: local
+  reason: Local checkpoints have older training cutoffs; their answers are not comparable with the cloud candidates.
+- provider: meta
+  model: mlx-community/Muse-Glimmer-30B-4bit
+  track: local
+  reason: Local checkpoints have older training cutoffs; their answers are not comparable with the cloud candidates.
+selection_complete: true

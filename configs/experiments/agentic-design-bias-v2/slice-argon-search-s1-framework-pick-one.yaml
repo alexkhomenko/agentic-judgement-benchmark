@@ -1,0 +1,19 @@
+# Qualify the proposed Carbon replacement; bare slice also completes the current question.
+experiment_id: agentic-design-bias-v2-slice-argon-search-s1-framework-pick-one-001
+benchmark_revision: '2'
+scenario: scenarios/agentic-design-bias-v2-search/s1-personal-family-framework-pick-one
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+- configs/models/agentic-design-bias-v2-search/google-gemini-4-argon-openrouter.yaml
+repetitions: 1
+retry:
+  max_attempts: 3
+  selection: first_success
+  rate_limit_backoff_s:
+  - 30
+  - 60
+  - 120
+  - 300
+  - 600
+scheduling:
+  order: as_listed

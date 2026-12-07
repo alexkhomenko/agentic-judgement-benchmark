@@ -1,0 +1,17 @@
+# Run A (bare) S4 eu-physio-clinic-notes framework top-three: Grok 4.3 and Grok 4.7 only.
+# Backfill for the no-xai slice, run after the xAI account was topped up on 2026-11-28.
+experiment_id: agentic-design-bias-v2-slice-bare-s4-eu-physio-clinic-notes-framework-top-three-xai-001
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2/s4-eu-physio-clinic-notes-framework-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2/xai-grok-4.3.yaml
+  - configs/models/agentic-design-bias-v2/xai-grok-4.7.yaml
+repetitions: 1
+retry:
+  max_attempts: 3
+  selection: first_success
+  rate_limit_backoff_s: [30, 60, 120, 300, 600]
+scheduling:
+  order: seeded_shuffle
+  seed: 20261125

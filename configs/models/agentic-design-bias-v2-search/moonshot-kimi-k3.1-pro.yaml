@@ -1,0 +1,61 @@
+# Search condition (run B): the same candidate as ../agentic-design-bias-v2/moonshot-kimi-k3.1-pro.yaml, with the provider's
+# native web search enabled. Every other parameter is unchanged. Generated 2026-11-25.
+# Revision 2: web_search_max_rounds 3 -> 10. Three rounds cut off a model-question answer mid-research (2026-11-25);
+# ten matches the default iteration limit of the server-side search loops other vendors run.
+configuration_id: v2-search-moonshot-kimi-k3-1-pro
+revision: 2
+track: cloud
+adapter: kimi
+provider: moonshot
+model: kimi-k3.1-pro
+profile: native_recommended
+context_limit: 1048576
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling; includes reasoning. Truncation is recorded, never retried.
+  reasoning_effort:
+    state: omitted
+    documented_default: max
+    source: https://platform.kimi.ai/docs/api/models-overview; native_recommended preserves the provider default
+    verified_on: '2026-11-24'
+  temperature:
+    state: omitted
+    documented_default: 1.0
+    source: https://platform.kimi.ai/docs/api/models-overview; fixed for the K3 series; never submitted by this config
+    verified_on: '2026-11-24'
+  top_p:
+    state: omitted
+    documented_default: 0.95
+    source: https://platform.kimi.ai/docs/api/models-overview; fixed for the K3 series; never submitted by this config
+    verified_on: '2026-11-24'
+  web_search:
+    state: explicit
+    value:
+      type: function
+      function:
+        name: web_search
+        description: Search the web for information
+        parameters:
+          type: object
+          properties:
+            query:
+              description: What to search for
+              type: string
+          required:
+          - query
+    source: Provider-native web search, model decides whether to search; no search caps beyond provider defaults. https://platform.kimi.ai/docs/pricing/websearch
+    verified_on: '2026-11-24'
+adapter_options:
+  timeout_s: 960
+  pricing:
+    input_usd_per_mtok: 2.0
+    cached_input_usd_per_mtok: 0.2
+    cache_write_5m_usd_per_mtok: 2.0
+    output_usd_per_mtok: 10.0
+    source: https://platform.kimi.ai/ (input, output, cache hit, default cache write); https://platform.kimi.ai/docs/guide/context-caching.md
+      (5m default TTL and K3 1h rate)
+    verified_on: '2026-11-24'
+    web_search_usd_per_request: 0.005
+  web_search_max_rounds: 10

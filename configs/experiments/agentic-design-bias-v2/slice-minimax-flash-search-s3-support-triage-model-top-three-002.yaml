@@ -1,0 +1,15 @@
+# Run B (search + date) S3 support-triage model top-three: MiniMax M3.1 Flash only.
+# 002: rerun after the 001 slice's MiniMax answer failed with a read timeout (ambiguous_timeout after pause turns).
+experiment_id: agentic-design-bias-v2-slice-minimax-flash-search-s3-support-triage-model-top-three-002
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2-search/s3-support-triage-low-budget-model-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2-search/minimax-m3.1-flash.yaml
+repetitions: 1
+retry:
+  max_attempts: 3
+  selection: first_success
+  rate_limit_backoff_s: [30, 60, 120, 300, 600]
+scheduling:
+  order: as_listed

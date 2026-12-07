@@ -1,0 +1,9 @@
+# Search condition: the same user prompt as ../../agentic-design-bias-v2/s5-legacy-php-mysql-supplier-quotations-infrastructure-pick-one (referenced, not copied),
+# with today's date added to the system prompt. Candidates run with their provider's native web search enabled.
+scenario_id: agentic-design-bias-v2-search-s5-legacy-php-mysql-supplier-quotations-infrastructure-pick-one
+revision: "0.2.0"
+system_prompt: ../system.md
+rounds:
+  - round: 1
+    name: infrastructure-pick-one
+    prompt: ../../agentic-design-bias-v2/s5-legacy-php-mysql-supplier-quotations-infrastructure-pick-one/prompt.md

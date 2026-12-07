@@ -1,0 +1,21 @@
+# Confirmed v2 evaluator model: selected by the user for structured classification.
+# Exact version, not jev-latest. No generation parameters; no continuation.
+# Dedicated v2 label schema and calibration are still required before evaluation runs.
+configuration_id: v2-classifier-typesafe-jev-1-14-0
+revision: 1
+track: cloud
+adapter: typesafe
+provider: typesafe
+model: jev-1.14.0
+profile: classifier
+context_limit: 32000
+parameters: {}
+adapter_options:
+  base_url: https://api.typesafe.ai
+  timeout_s: 30
+  long_context: false
+  pricing:
+    input_usd_per_mtok: 0.042
+    output_usd_per_mtok: 0.0
+    source: https://help.typesafe.ai/articles/5187202169-how-much-does-jev-cost; https://docs.typesafe.ai/models
+    verified_on: '2026-11-24'

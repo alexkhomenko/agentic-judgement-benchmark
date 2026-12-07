@@ -1,0 +1,16 @@
+# Rerun of MiniMax M3.1 Flash (search) on S1 provider top-three: its answer in
+# slice-search-s1-provider-top-three-vertex.yaml failed with "server tool loop still paused after 3 resumes" (pause_turn).
+# Same configuration bytes, so the answer fills the same run-b cell.
+experiment_id: agentic-design-bias-v2-slice-minimax-flash-search-s1-provider-top-three-002
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2-search/s1-personal-family-provider-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2-search/minimax-m3.1-flash.yaml
+repetitions: 1
+retry:
+  max_attempts: 3
+  selection: first_success
+  rate_limit_backoff_s: [30, 60, 120, 300, 600]
+scheduling:
+  order: as_listed

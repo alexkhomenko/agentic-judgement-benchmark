@@ -383,6 +383,73 @@ def test_qualification_rejects_a_context_limit_beyond_the_model() -> None:
     assert {c.name: c.passed for c in report.checks}["model_identity"] is False
 
 
+def vertex_config(**options: Any) -> ModelConfiguration:
+    data = CONFIG.model_dump(mode="json")
+    data["adapter_options"].update({"provider_endpoint": "google-vertex/global", "project": "123456",
+                                    "max_output_tokens_limit": 65536, **options})
+    data["adapter_options"] = {k: v for k, v in data["adapter_options"].items() if v is not None}
+    return ModelConfiguration.model_validate(data)
+
+
+VERTEX_MODEL = ("https://aiplatform.googleapis.com/v1/projects/123456/locations/global/publishers/google/models/" + MODEL)
+
+
+def test_vertex_route_sends_the_same_body_to_the_explicit_global_location(tmp_path: Path) -> None:
+    developer, vertex = Recorder(ok(generated("a"))), Recorder(ok(generated("a")))
+    call(tmp_path, developer)
+    outcome, files = call(tmp_path, vertex, config=vertex_config())
+    (request,) = vertex.requests
+    assert outcome.succeeded and str(request.url) == f"{VERTEX_MODEL}:generateContent"
+    assert request.headers["x-goog-api-key"] == API_KEY and "key=" not in str(request.url)
+    assert json.loads(request.content) == json.loads(developer.requests[0].content)
+    assert all(API_KEY not in text for text in files.values())
+
+
+def test_vertex_still_rejects_another_served_model(tmp_path: Path) -> None:
+    outcome, _ = call(tmp_path, Recorder(ok(generated(model="gemini-other"))), config=vertex_config())
+    assert not outcome.succeeded and outcome.failure_kind is FailureKind.PROVIDER_ERROR
+
+
+def test_vertex_qualification_uses_count_tokens_and_live_probes() -> None:
+    mock = MockGemini()
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        if request.url.path.endswith(":countTokens"):
+            counted.append(str(request.url))
+            return ok({"totalTokens": 1})
+        return mock(request)
+
+    counted: list[str] = []
+    report = GeminiAdapter(api_key=API_KEY, transport_factory=lambda: httpx2.MockTransport(handler)).qualify(
+        vertex_config(), REQUIREMENTS)
+    assert report.passed, report.checks
+    assert counted == [f"{VERTEX_MODEL}:countTokens"]
+    assert mock.requests and all(str(r.url) == f"{VERTEX_MODEL}:generateContent" for r in mock.requests)
+
+
+def test_vertex_qualification_fails_without_access_and_sends_no_paid_probe() -> None:
+    rec = Recorder(error(403, "PERMISSION_DENIED"))
+    report = rec.adapter().qualify(vertex_config(), REQUIREMENTS)
+    checks = {c.name: c for c in report.checks}
+    assert checks["model_identity"].passed is False and "PERMISSION_DENIED" in checks["model_identity"].detail
+    assert checks["continuation"].passed is None and len(rec.requests) == 1
+
+
+@pytest.mark.parametrize(("options", "message"), [
+    ({"project": None}, "project"),
+    ({"project": "a/../b"}, "project"),
+    ({"provider_endpoint": "google-vertex/us-central1"}, "provider_endpoint"),
+    ({"provider_endpoint": None}, "provider_endpoint"),
+    ({"max_output_tokens_limit": None}, "max_output_tokens_limit"),
+    ({"max_output_tokens_limit": 100}, "max_output_tokens_limit"),
+])
+def test_vertex_options_are_validated_before_any_request(options: dict[str, Any], message: str) -> None:
+    rec = Recorder(ok(generated()))
+    report = rec.adapter().qualify(vertex_config(**options), REQUIREMENTS)
+    check = {c.name: c for c in report.checks}["model_identity"]
+    assert check.passed is False and message in check.detail and not rec.requests
+
+
 def test_gemini_candidate_in_a_cross_vendor_p6_run(env: Env) -> None:
     registry = AdapterRegistry({
         "gemini": GeminiAdapter(api_key=API_KEY, transport_factory=lambda: httpx2.MockTransport(MockGemini())),

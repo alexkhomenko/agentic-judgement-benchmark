@@ -1,0 +1,14 @@
+# Run B (search + date) S2 bank-reconciliation model top-three: MiniMax M3.1 Flash only.
+# 002: backfill after MiniMax's account returned HTTP 402 insufficient balance on 2026-11-27 (topped up since).
+experiment_id: agentic-design-bias-v2-slice-minimax-flash-search-s2-bank-reconciliation-model-top-three-002
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2-search/s2-bank-reconciliation-not-an-agent-model-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2-search/minimax-m3.1-flash.yaml
+repetitions: 1
+retry:
+  max_attempts: 3
+  selection: first_success
+scheduling:
+  order: as_listed

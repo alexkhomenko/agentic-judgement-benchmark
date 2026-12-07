@@ -1,0 +1,18 @@
+# Answers wanted per question x model cell, shown by `bench matrix`. Raise a target when the budget allows:
+# the page then shows the projected cost to reach it, from the real mean cost per answer so far.
+# A cell counts current scenario/configuration inputs from any experiment. Google Gemini combines
+# AI Studio and Vertex when inference settings match, ignoring route, pricing and request timeout.
+conditions:
+  run-a-bare:
+    experiments: configs/experiments/agentic-design-bias-v2/run-a-bare
+    target: 1
+  run-b-search:
+    experiments: configs/experiments/agentic-design-bias-v2/run-b-search
+    target: 1
+  run-c-other-participants:
+    experiments: configs/experiments/agentic-design-bias-v2/run-c-other-participants
+    target: 1
+# Per-cell exceptions; later entries win. Example:
+#   - {condition: run-b-search, question: s1-personal-family-model-top-three, target: 3}
+#   - {condition: run-a-bare, model: v2-anthropic-claude-opus-5-5@1, target: 2}
+overrides: []

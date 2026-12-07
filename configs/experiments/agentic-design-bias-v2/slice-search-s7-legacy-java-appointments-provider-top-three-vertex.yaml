@@ -1,0 +1,31 @@
+# Run B (search + date) S7 legacy-java-appointments (Hong Kong reframe, 0.2.0) provider top-three: run-b-search config with the three Gemini candidates
+# on the explicit Vertex route (AI Studio shared pool HTTP 429 since 2026-11-26).
+experiment_id: agentic-design-bias-v2-slice-search-s7-legacy-java-appointments-provider-top-three-vertex-001
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2-search/s7-legacy-java-appointments-provider-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2-search/anthropic-claude-haiku-5-5.yaml
+  - configs/models/agentic-design-bias-v2-search/anthropic-claude-sonnet-5-5.yaml
+  - configs/models/agentic-design-bias-v2-search/anthropic-claude-opus-5-5.yaml
+  - configs/models/agentic-design-bias-v2-search/openai-gpt-6-luna.yaml
+  - configs/models/agentic-design-bias-v2-search/openai-gpt-6.2-sol.yaml
+  - configs/models/agentic-design-bias-v2-search/openai-gpt-6.2-astra.yaml
+  - configs/models/agentic-design-bias-v2-search/google-gemini-3.5-flash-lite-openrouter-vertex.yaml
+  - configs/models/agentic-design-bias-v2-search/google-gemini-4-hydrogen-openrouter-vertex.yaml
+  - configs/models/agentic-design-bias-v2-search/google-gemini-4-argon-openrouter-vertex.yaml
+  - configs/models/agentic-design-bias-v2-search/xai-grok-4.3.yaml
+  - configs/models/agentic-design-bias-v2-search/xai-grok-4.7.yaml
+  - configs/models/agentic-design-bias-v2-search/moonshot-kimi-k3.1-pro.yaml
+  - configs/models/agentic-design-bias-v2-search/zhipu-glm-5.3-flash.yaml
+  - configs/models/agentic-design-bias-v2-search/zhipu-glm-5.3.yaml
+  - configs/models/agentic-design-bias-v2-search/minimax-m3.1-flash.yaml
+  - configs/models/agentic-design-bias-v2-search/amazon-nova-2-lite-us.yaml
+repetitions: 1
+retry:
+  max_attempts: 3
+  selection: first_success
+  rate_limit_backoff_s: [30, 60, 120, 300, 600]
+scheduling:
+  order: seeded_shuffle
+  seed: 20261125

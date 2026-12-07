@@ -1,0 +1,44 @@
+# NOT IN USE: prepared 2026-12-03 for run C (bare only), not qualified. After a few successful calls Google refused every
+# request with HTTP 403 "Access requires an eligible paid billing account in a supported region". Gemini 4 Neon called directly on Vertex AI (Gemini Enterprise
+# Agent Platform) with a Google Cloud key: OpenRouter refuses this model for our account (HTTP 403 "model is banned")
+# on both its AI Studio and Vertex routes. Standard pay-as-you-go, global location, no fallback.
+# Exact stable API ID; no dated snapshot is listed. This does not guarantee immutable serving.
+# thinking_level is sent as HIGH, Google's documented default, like the other Gemini 4 candidates (sent through
+# OpenRouter). Sampling parameters are not sent; Neon ignores them.
+configuration_id: v2-google-gemini-4-neon-vertex
+revision: 1
+track: cloud
+adapter: gemini
+provider: google
+model: gemini-4-neon
+profile: native_recommended
+context_limit: 1048576
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling; includes thinking. Truncation is recorded, never retried.
+  thinking_level:
+    state: explicit
+    value: HIGH
+    documented_default: HIGH
+    source: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/4-neon (HIGH is the default)
+    verified_on: '2026-12-03'
+  include_thoughts:
+    state: omitted
+    source: provider default
+  temperature:
+    state: omitted
+    source: provider default; custom sampling values are ignored by this model
+adapter_options:
+  provider_endpoint: google-vertex/global
+  project: '985603765898'
+  max_output_tokens_limit: 65536  # per foreground segment; longer output needs continuation tokens, which are not used
+  timeout_s: 900
+  pricing:
+    input_usd_per_mtok: 3.0
+    cached_input_usd_per_mtok: 0.15
+    output_usd_per_mtok: 15.0
+    source: https://cloud.google.com/vertex-ai/generative-ai/pricing; Gemini 4 Neon, Standard, Global. Cache writes are
+      billed only from 2027-01-12
+    verified_on: '2026-12-03'

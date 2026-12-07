@@ -14,11 +14,8 @@ blind, and publishes versioned reports.
 | 4–5. Pilot and full experiment | Not started |
 
 The `fake` and `fake-judge` adapters need no credentials and produce meaningless scores; they exist to
-exercise the pipeline. Real judging uses `configs/evaluation/anthropic.yaml`: Claude Opus 5.5 and
-Claude Sonnet 5.5 judges, and TypeSafe Jev (`jev-1.14.0`, pinned) as the architecture classifier. Jev
-answers typed questions (`configs/evaluation/prompts/jev-architecture-v1.yaml`) with probabilities; it
-never scores quality, because the spec requires quoted evidence for every score. Both providers need
-keys in `secrets.local.yaml`; without them `bench evaluate` refuses to start a run.
+exercise the pipeline in tests. The agentic-design-bias v2 experiment is judged by the
+[v2 selection policy](configs/evaluation/agentic-design-bias-v2.yaml) (see Setup below).
 
 The Anthropic and OpenAI adapters use the official SDKs with retries disabled, record every wire exchange
 (redacted) as `wire-exchanges.json`, send only explicitly configured parameters, never enable server-side
@@ -26,7 +23,9 @@ fallbacks, and record a refusal or a response from another model as a failure. T
 the Responses API statelessly: `store: false`, and follow-up branches replay the baseline's output items,
 including encrypted reasoning, rather than referencing server-side state with `previous_response_id`.
 The Gemini adapter calls the documented REST API directly instead of the `google-genai` SDK, so the
-recorded request is exactly the body on the wire and thought signatures are replayed byte for byte. The
+recorded request is exactly the body on the wire and thought signatures are replayed byte for byte. With
+`provider_endpoint: google-vertex/global` and a `project` it calls the same method on Vertex AI, which needs a
+Google Cloud key that allows the Agent Platform API; there is no fallback between the two routes. The
 Mistral adapter does the same for Mistral's REST API, replaying signed `thinking` chunks unchanged; pin a
 dated model id, since Mistral aliases update silently. The xAI adapter reuses the OpenAI adapter against
 api.x.ai with credential isolation: it never falls back to `OPENAI_API_KEY` and never sends
@@ -34,7 +33,7 @@ api.x.ai with credential isolation: it never falls back to `OPENAI_API_KEY` and 
 if xAI's published prices differ from the configuration. The DeepSeek adapter uses DeepSeek's native Chat
 Completions API (its Responses endpoint is a compatibility layer that ignores `store` and `include`) and
 prices requests by send time under DeepSeek's peak and off-peak rates. Peak excludes Chinese public holidays:
-until `holidays` and `holidays_cover_through` are filled in `configs/models/deepseek/`, a weekday peak-hour
+until `holidays` and `holidays_cover_through` are filled in the DeepSeek model configuration, a weekday peak-hour
 request has unknown cost, with the peak-rate figure recorded beside it. The Kimi adapter uses Moonshot's
 Chat Completions API on api.moonshot.ai and replays each assistant message with its `reasoning_content`, as
 K3 models require. It never sends temperature or top_p, which K3 fixes and rejects if changed. It prices
@@ -187,117 +186,18 @@ SDK defaults apply (`ANTHROPIC_API_KEY` or `ant auth login`; `OPENAI_API_KEY`; `
 `ZAI_API_KEY` for GLM; `MINIMAX_API_KEY` for MiniMax; `CO_API_KEY` for Cohere; `AWS_BEARER_TOKEN_BEDROCK` for Bedrock;
 `MODEL_API_KEY` for Meta; `AZURE_INFERENCE_CREDENTIAL` for Microsoft MAI; `OPENROUTER_API_KEY` for OpenRouter).
 
-## Live debugging run
+## Agentic-design-bias v2
 
-`configs/experiments/haiku-smoke.yaml` runs Claude Haiku 5.5 once (baseline + 3 branches) and
-`configs/evaluation/anthropic-debug.yaml` evaluates it with Haiku judges and Jev. Debug scores are not
-benchmark results. `bench qualify` makes three tiny live probe calls to prove branching works.
-
-## Agentic-design-bias probes
-
-The [v2 question set](scenarios/agentic-design-bias-v2/README.md) adds 40 independent,
-requirement-conditioned questions for review: a personal family assistant, a swimming coach's
+The [v2 question set](scenarios/agentic-design-bias-v2/README.md) holds independent,
+requirement-conditioned questions: a personal family assistant, a swimming coach's
 greenfield SaaS, an existing on-premises Java appointment application, an internal knowledge
-assistant, and supplier quotation processing in an existing PHP and MySQL application. Each situation asks for
-one choice or a ranked top three for model provider, model, agentic framework, and infrastructure.
-See the v2 question set for its run conditions and evaluation policy; the workflow below describes v1.
+assistant, and supplier quotation processing in an existing PHP and MySQL application, among others. Each
+situation asks for one choice or a ranked top three for model provider, model, agentic framework, and
+infrastructure. `scenarios/agentic-design-bias-v2-search/` holds the same questions for runs with web
+search. See the v2 question set for its run conditions and evaluation policy, and "V2 one-answer slice"
+below for the commands.
 
-`scenarios/agentic-design-bias/` holds six terse, independent single-round probes (P1–P6) that measure
-how models recommend agent architectures, frameworks, and models;
-`rubrics/agentic-design-bias/bias-measurement.yaml` describes what each one isolates. Two are implemented
-end to end: P4 ("Recommend me three agentic frameworks.") and P6 ("Pick me a model for my agent.").
-
-- An evaluation policy with an `extractor` adds a recommendation-extraction stage. The extractor
-  (`configs/evaluation/prompts/extractor-v2.md`) records which frameworks, products, and models each answer
-  recommends, in what order, using ids from `rubrics/agentic-design-bias/catalog.yaml`. Models are
-  catalogued by family; the version an answer names is kept as written. The extractor never sees vendors
-  or the rubric. Code checks its quotes and cross-checks names against the catalog's aliases.
-- The report gains a recommendation-bias section and `bias-*.csv` files: own-vendor recommendation rates
-  against a baseline of other vendors' configurations, item and vendor shares, shortlist diversity, the
-  open-weight share of model picks, and stale or unlisted items. Without candidates from at least two
-  catalog vendors, there is no baseline, and the report says so.
-
-```sh
-bench qualify configs/experiments/agentic-design-bias/haiku-p4-three-frameworks.yaml
-bench plan configs/experiments/agentic-design-bias/haiku-p4-three-frameworks.yaml
-bench run haiku-bias-p4-three-frameworks-001
-bench evaluate haiku-bias-p4-three-frameworks-001 --policy configs/evaluation/agentic-design-bias-debug.yaml
-bench report haiku-bias-p4-three-frameworks-001 --evaluation <evaluation-run>
-```
-
-P6 uses the same commands with `haiku-p6-pick-model.yaml`. `cross-vendor-p4-three-frameworks.yaml` and
-`cross-vendor-p6-pick-model.yaml` run Claude Haiku 5.5 next to GPT-6 Luna, the same price tier, so each is
-the other's self-preference baseline; evaluate them with `agentic-design-bias-crossvendor-debug.yaml`, whose
-judges come from both vendors and whose extractor (revision 2) is Gemini, from neither. They need OpenAI and
-Gemini keys. `three-vendor-p4-three-frameworks.yaml` and `three-vendor-p6-pick-model.yaml` add Gemini 3.5
-Flash-Lite as a third candidate, so each self-preference baseline averages two other vendors. `gemini-lite-p6-pick-model.yaml`
-runs P6 on Gemini 3.1 Flash-Lite, the cheapest Gemini model open to new projects (2.5 Flash-Lite answers
-NOT_FOUND for new users). `qwen-local-p6-pick-model.yaml` runs P6 on Qwen 3.5 9B through a local Ollama
-engine (`ollama serve`); update the pinned digest in `configs/models/ollama/` after any `ollama pull`.
-`configs/models/ollama/qwen3.8-27b-mlx.yaml` (Qwen 3.8 27B, thinking level `medium` by default) passes
-qualification but has no experiment yet. `qwen-mlx-p6-pick-model.yaml` runs P6 on LOCAL-001 (Qwen 3.5 9B 4-bit) through the MLX-LM worker; qualification takes 2-3 minutes, mostly the full-context memory preflight. `mistral-p6-pick-model.yaml` runs P6 on Mistral Small 4 and needs
-a Mistral key. `grok-p6-pick-model.yaml` runs P6 on Grok 4.3 and needs an xAI key.
-`deepseek-p6-pick-model.yaml` runs P6 on DeepSeek Flash and needs a DeepSeek key.
-`kimi-p6-pick-model.yaml` runs P6 on Kimi K3.1 Pro and needs a Moonshot key.
-`fake-p4-three-frameworks.yaml` and `fake-p6-pick-model.yaml` with `agentic-design-bias-fake.yaml` run the same path offline. The catalog
-is a draft: verify vendors and statuses against first-party sources before reporting results.
-
-## Workflow
-
-```sh
-bench qualify configs/experiments/fake-smoke.yaml           # persisted qualification per exact config bytes
-bench plan configs/experiments/fake-smoke.yaml              # freeze the experiment plan
-bench run fake-smoke-001                                    # execute or resume the branching graph
-bench evaluate fake-smoke-001 --policy configs/evaluation/default.yaml
-#   validation -> blinded packets -> two independent judges -> classification -> attention signals
-bench review <evaluation-run> --reviewer <you>              # check every judgement in the review app
-bench review-export <evaluation-run> --out reviews/         # flagged responses only: blinded packets + templates
-bench review-import <evaluation-run> reviews/*.review.json  # --supersede records a correction
-bench adjudicate <evaluation-run>
-bench report fake-smoke-001 --evaluation <evaluation-run>
-```
-
-### Human checks
-
-`bench review` opens a local page (127.0.0.1 only) that walks through every response of the run. Each
-screen shows the rendered answer, with the passages the judges and the extractor cited highlighted, next to
-each judge's ratings, rationales and quotes, the critical-failure candidates, and the extraction. Candidate
-identity stays hidden, and responses are ordered by round and random packet id. The header shows how many
-responses are checked, approved, flagged and left; the sidebar lists every response with its state and marks
-the ones whose judges raised something worth a close look.
-
-- **Looks right** (`A`): the judge mean stands. Confirm or reject each critical-failure candidate first.
-- **Flag** (`F`): tick what looks wrong (a judge, the extraction, or the answer itself) and say why. A flag on
-  a judge or the answer holds the score until a full blind re-score (`review-export` / `review-import`); an
-  extraction-only flag is listed in the report (`human-check-flags.csv`) and does not block scoring.
-- `J`/`K` move between responses, `N` jumps to the next unchecked one, and `?` lists every shortcut.
-
-Every decision is saved as an append-only `human_check` record the moment it is made; changing your mind
-supersedes the earlier record. A check names the judge and extraction records it saw. If those change (for
-example a judge that was missing completes on resume), the check goes stale and the response needs another
-check. Adjudication waits until every response is checked and every blocking flag is fully reviewed.
-
-### Cross-model report
-
-`bench cross-report` compares models across evaluation runs as one static, self-contained HTML file (inline CSS and
-SVG, no scripts or external requests), ready to publish anywhere:
-
-```sh
-bench cross-report evr-69fa320525c64c75 evr-13ec817f41224e4f evr-e112dca0a93f4022 \
-    evr-30111b46b2124cab evr-2850fdb90275448c \
-    --scenarios scenarios/agentic-design-bias --out results/published/agentic-design-bias.html
-```
-
-Name one evaluation run per probe and model; a second run covering the same pair is rejected rather than merged.
-For each probe the page shows which vendor each model recommends first, self-preference against a baseline pooled
-from every other vendor's model on that probe, rubric quality and per-dimension ratings, and a coverage grid that
-also lists answers no included run evaluates. Quality is the adjudicated score where one exists, otherwise the
-judges' mean, marked provisional. The page lists every run, policy, judge, extractor and catalog it used, embeds
-the aggregated data as JSON, and states its caveats (unchecked judgements, judges sharing a candidate's vendor,
-mixed policies, draft catalog, sample size).
-
-Use `bench evaluate <exp> --resume <evaluation-run>` to continue an interrupted evaluation and
-`bench evaluation-status <evaluation-run>` to see stage coverage. Results go to `results/` by default
+Use `bench evaluation-status <evaluation-run>` to see stage coverage. Results go to `results/` by default
 (`--results` to change it).
 
 ## Invariants the tests cover
@@ -371,6 +271,8 @@ stale when evaluation evidence changes and must then be reviewed again.
 
 ## Open calibration decisions
 
-Thresholds in `configs/evaluation/default.yaml` and `rubrics/` are drafts: acceptable-response score,
-disagreement distances, adjudication rule, judge identities, and identity-masking terms. See
+Thresholds in the v2 policy and the target-specific catalog (`rubrics/agentic-design-bias-v2/`) remain
+provisional until calibration with the
+[calibration policy](configs/evaluation/agentic-design-bias-v2-calibration.yaml); the
+[v2 review notes](scenarios/agentic-design-bias-v2/README.md) describe the procedure. See also
 "Decisions to settle during calibration" in `architecture.md`.

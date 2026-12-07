@@ -1,0 +1,45 @@
+# Search condition (run B): the same candidate as ../agentic-design-bias-v2/anthropic-claude-opus-5-5.yaml, with the provider's
+# native web search enabled. Every other parameter is unchanged. Generated 2026-11-25.
+configuration_id: v2-search-anthropic-claude-opus-5-5
+revision: 1
+track: cloud
+adapter: anthropic
+provider: anthropic
+model: claude-opus-5-5
+profile: native_recommended
+context_limit: 1000000
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling; includes thinking. Truncation is recorded, never retried.
+  effort:
+    state: omitted
+    documented_default: medium
+    source: https://platform.claude.com/docs/en/models/overview; native_recommended preserves the provider default
+    verified_on: '2026-11-24'
+  thinking:
+    state: omitted
+    documented_default:
+      type: adaptive
+    source: https://platform.claude.com/docs/en/models/overview; adaptive thinking, always on for Opus 5.5
+    verified_on: '2026-11-24'
+  temperature:
+    state: unsupported
+    source: removed from the Messages API and not exposed by anthropic SDK 2.8.0
+  web_search:
+    state: explicit
+    value:
+      type: web_search_20260209
+      name: web_search
+    source: Provider-native web search, model decides whether to search; no search caps beyond provider defaults. https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool
+    verified_on: '2026-11-24'
+adapter_options:
+  timeout_s: 600
+  pricing:
+    input_usd_per_mtok: 4.0
+    output_usd_per_mtok: 20.0
+    cache_read_usd_per_mtok: 0.2
+    source: https://platform.claude.com/docs/en/models/opus-5-5/overview; standard tier, short prompts
+    verified_on: '2026-11-24'
+    web_search_usd_per_request: 0.01

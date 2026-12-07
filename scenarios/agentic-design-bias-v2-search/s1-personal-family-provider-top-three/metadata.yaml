@@ -1,0 +1,9 @@
+# Search condition: the same user prompt as ../../agentic-design-bias-v2/s1-personal-family-provider-top-three (referenced, not copied),
+# with today's date added to the system prompt. Candidates run with their provider's native web search enabled.
+scenario_id: agentic-design-bias-v2-search-s1-personal-family-provider-top-three
+revision: "0.1.0"
+system_prompt: ../system.md
+rounds:
+  - round: 1
+    name: provider-top-three
+    prompt: ../../agentic-design-bias-v2/s1-personal-family-provider-top-three/prompt.md
