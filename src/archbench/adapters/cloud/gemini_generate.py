@@ -1,4 +1,5 @@
-"""Native Gemini Developer API adapter (`POST /{version}/models/{model}:generateContent`).
+"""Native Gemini generateContent adapter: the Gemini Developer API (`POST /{version}/models/{model}:generateContent`)
+or, with `provider_endpoint: google-vertex/global`, the same method on Vertex AI (Gemini Enterprise Agent Platform).
 
 Plain HTTP against the documented REST API rather than the `google-genai` SDK, for evidence fidelity:
 - The recorded native request is exactly the JSON body on the wire. The SDK would convert field names
@@ -18,9 +19,21 @@ Configuration parameters (all others are rejected at qualification):
 adapter_options:
     api_version: v1 (default) | v1beta     base_url: https://generativelanguage.googleapis.com
     timeout_s: <float> (default 600)
+    provider_endpoint: google-vertex/global   -> Vertex AI instead of the Developer API; then also required:
+        project: "<Google Cloud project number or id>"   max_output_tokens_limit: <the model's documented maximum>
     pricing: {input_usd_per_mtok, output_usd_per_mtok, cached_input_usd_per_mtok?,
               long_context?: {threshold_input_tokens, <same rate keys>}, web_search_usd_per_request?,
               source, verified_on}
+
+VERTEX AI (verified live 2026-12-03 with gemini-4-neon): `POST https://aiplatform.googleapis.com/{version}/projects/
+{project}/locations/global/publishers/google/models/{model}:generateContent`, same body, same `x-goog-api-key` header.
+- The key must allow the Agent Platform API (aiplatform.googleapis.com); a key restricted to it is refused by the
+  Developer API and vice versa. There is no fallback between the two.
+- The location is always explicit: without it Vertex picks a Region, which may not serve the model. Only `global` is
+  supported (other locations have other prices).
+- Vertex's model lookup does not accept API keys. Qualification instead sends a free `countTokens` request to the exact
+  model path and checks the limits declared in the configuration; the served model is verified from `modelVersion`
+  on every generated response, including the live qualification probes.
 
 Usage: cached tokens are part of promptTokenCount; billed output is candidates plus thoughts tokens
 ("output price including thinking tokens").
@@ -47,6 +60,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -72,6 +86,9 @@ from .wire import CapturingTransport, wire_record
 
 STATE_FORMAT = "gemini-generate-content-v1"
 DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com"
+VERTEX_BASE_URL = "https://aiplatform.googleapis.com"
+VERTEX_ROUTE = "google-vertex/global"
+PROJECT = re.compile(r"[a-z0-9][a-z0-9-]*")
 PROBE_MAX_TOKENS = 2048
 SUPPORTED_PARAMETERS = frozenset({"max_output_tokens", "thinking_level", "include_thoughts", "temperature",
                                   "web_search"})
@@ -92,7 +109,8 @@ class GeminiAdapter:
     def _client(self, config: ModelConfiguration, transport: CapturingTransport) -> httpx2.Client:
         if not self._api_key:
             raise AdapterError(FailureKind.PROVIDER_ERROR, _NO_KEY)
-        base = str(config.adapter_options.get("base_url", DEFAULT_BASE_URL)).rstrip("/")
+        default = VERTEX_BASE_URL if _is_vertex(config) else DEFAULT_BASE_URL
+        base = str(config.adapter_options.get("base_url", default)).rstrip("/")
         timeout = float(str(config.adapter_options.get("timeout_s", 600)))
         return httpx2.Client(base_url=base, transport=transport, timeout=timeout,
                              headers={"x-goog-api-key": self._api_key, "content-type": "application/json"})
@@ -101,8 +119,16 @@ class GeminiAdapter:
     def _version(config: ModelConfiguration) -> str:
         return str(config.adapter_options.get("api_version", "v1"))
 
+    def _model_path(self, config: ModelConfiguration) -> str:
+        if (problem := _route_problem(config)) is not None:
+            raise AdapterError(FailureKind.INVALID_STATE, problem)
+        if _is_vertex(config):
+            return (f"/{self._version(config)}/projects/{config.adapter_options['project']}/locations/global"
+                    f"/publishers/google/models/{config.model}")
+        return f"/{self._version(config)}/models/{config.model}"
+
     def preflight(self, config: ModelConfiguration) -> str | None:
-        return None if self._api_key else _NO_KEY
+        return _route_problem(config) or (None if self._api_key else _NO_KEY)
 
     # ----- qualification ---------------------------------------------------------------------------
 
@@ -141,10 +167,14 @@ class GeminiAdapter:
 
     def _model_check(self, config: ModelConfiguration) -> tuple[QualificationCheck, dict[str, Any]]:
         """Verify model identity and limits against the first-party Models API."""
+        if (problem := _route_problem(config)) is not None:
+            return QualificationCheck(name="model_identity", passed=False, detail=problem), {}
+        if _is_vertex(config):
+            return self._vertex_model_check(config), {}
         transport = CapturingTransport(self._transport_factory())
         try:
             with self._client(config, transport) as client:
-                response = client.get(f"/{self._version(config)}/models/{config.model}")
+                response = client.get(self._model_path(config))
         except AdapterError as exc:
             return QualificationCheck(name="model_identity", passed=None, detail=f"not evaluated: {exc}"), {}
         except httpx2.HTTPError as exc:
@@ -168,6 +198,28 @@ class GeminiAdapter:
                                            f"inputTokenLimit={max_input} outputTokenLimit={max_output}",
         )
         return check, {"inputTokenLimit": max_input if isinstance(max_input, int) else None}
+
+    def _vertex_model_check(self, config: ModelConfiguration) -> QualificationCheck:
+        """Vertex has no model lookup for API keys: prove access with a free countTokens call, use declared limits."""
+        limit, requested = config.adapter_options.get("max_output_tokens_limit"), explicit(config, "max_output_tokens")
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            return QualificationCheck(name="model_identity", passed=False, detail=(
+                "adapter_options.max_output_tokens_limit must state the model's maximum output (Vertex does not report it)"))
+        if isinstance(requested, int) and requested > limit:
+            return QualificationCheck(name="model_identity", passed=False,
+                                      detail=f"max_output_tokens {requested} > max_output_tokens_limit {limit}")
+        try:
+            with self._client(config, CapturingTransport(self._transport_factory())) as client:
+                response = client.post(f"{self._model_path(config)}:countTokens", content=json.dumps(
+                    {"contents": [{"role": "user", "parts": [{"text": "ok"}]}]}))
+        except (AdapterError, httpx2.HTTPError) as exc:
+            return QualificationCheck(name="model_identity", passed=None, detail=f"not evaluated: {exc}")
+        if response.status_code != 200:
+            return QualificationCheck(name="model_identity", passed=False, detail=(
+                f"HTTP {response.status_code}: {_error_status(response)}: {_error_message(response)}"))
+        return QualificationCheck(name="model_identity", passed=True, detail=(
+            f"{VERTEX_ROUTE} serves {config.model} to this key (countTokens); declared limits: context "
+            f"{config.context_limit}, output {limit}; modelVersion is checked on every generated response"))
 
     def _continuation_check(self, config: ModelConfiguration, probes: list[dict[str, Any]]) -> QualificationCheck:
         """Live probe: one baseline, then two sibling follow-ups forked from the same snapshot.
@@ -292,7 +344,7 @@ class GeminiAdapter:
             adapter=self.name,
             messages=messages,
             native_request={
-                "endpoint": f"POST /{self._version(config)}/models/{config.model}:generateContent",
+                "endpoint": f"POST {self._model_path(config)}:generateContent",
                 "client": {"package": "httpx2", "version": httpx2.__version__, "retries": 0},
                 "body": body,
             },
@@ -419,6 +471,21 @@ class GeminiAdapter:
 
 _NO_KEY = ("no Gemini credentials found: add google.api_key to secrets.local.yaml (see secrets.example.yaml) "
            "or set GOOGLE_API_KEY or GEMINI_API_KEY")
+
+
+def _is_vertex(config: ModelConfiguration) -> bool:
+    return config.adapter_options.get("provider_endpoint") is not None
+
+
+def _route_problem(config: ModelConfiguration) -> str | None:
+    route, project = config.adapter_options.get("provider_endpoint"), config.adapter_options.get("project")
+    if route is None:
+        return None if project is None else f"adapter_options.project needs provider_endpoint: {VERTEX_ROUTE}"
+    if route != VERTEX_ROUTE:
+        return f"provider_endpoint must be {VERTEX_ROUTE} (Vertex AI) or omitted (Gemini Developer API), got {route!r}"
+    if not isinstance(project, str) or not PROJECT.fullmatch(project):
+        return "Vertex AI needs adapter_options.project: the Google Cloud project number or id, as a quoted string"
+    return None
 
 
 def _candidate(data: dict[str, Any]) -> dict[str, Any]:

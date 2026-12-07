@@ -26,7 +26,9 @@ fallbacks, and record a refusal or a response from another model as a failure. T
 the Responses API statelessly: `store: false`, and follow-up branches replay the baseline's output items,
 including encrypted reasoning, rather than referencing server-side state with `previous_response_id`.
 The Gemini adapter calls the documented REST API directly instead of the `google-genai` SDK, so the
-recorded request is exactly the body on the wire and thought signatures are replayed byte for byte. The
+recorded request is exactly the body on the wire and thought signatures are replayed byte for byte. With
+`provider_endpoint: google-vertex/global` and a `project` it calls the same method on Vertex AI, which needs a
+Google Cloud key that allows the Agent Platform API; there is no fallback between the two routes. The
 Mistral adapter does the same for Mistral's REST API, replaying signed `thinking` chunks unchanged; pin a
 dated model id, since Mistral aliases update silently. The xAI adapter reuses the OpenAI adapter against
 api.x.ai with credential isolation: it never falls back to `OPENAI_API_KEY` and never sends
