@@ -1,0 +1,66 @@
+# V2 candidate selected 2026-11-24. Separate from v1 and evaluation configurations.
+# Alibaba's own servers through OpenRouter; no vendor fallbacks. Native reasoning effort (vendor default).
+# The dated OpenRouter endpoint label does not guarantee an immutable upstream model.
+# Upstream model, reasoning translation, and sampling omissions require live qualification.
+# Pin the US Alibaba endpoint; its listing has no cache-write rate. Cache writes leave cost unknown.
+configuration_id: v2-alibaba-qwen3-8-flash-openrouter
+revision: 1
+track: cloud
+adapter: openrouter
+provider: alibaba
+model: qwen/qwen3.8-flash
+profile: native_recommended
+context_limit: 1000000
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling; max_tokens includes reasoning and answer. Truncation is recorded,
+      never retried.
+  reasoning_effort:
+    state: omitted
+    documented_default: xhigh
+    source: https://help.aliyun.com/en/model-studio/qwen-api-via-openai-chat-completions; native default.
+      Omitted since 2026-11-26 because OpenRouter forwards only enable_thinking, never the effort level
+      (seen in qualification), so Alibaba's default (xhigh) applies either way.
+    verified_on: '2026-11-26'
+  enable_thinking:
+    state: omitted
+    documented_default: true
+    source: https://help.aliyun.com/en/model-studio/qwen-api-via-openai-chat-completions; Alibaba default,
+      checked during upstream qualification
+    verified_on: '2026-11-24'
+  preserve_thinking:
+    state: omitted
+    documented_default: true
+    source: https://help.aliyun.com/en/model-studio/qwen-api-via-openai-chat-completions; Alibaba default,
+      checked during upstream qualification
+    verified_on: '2026-11-24'
+  temperature:
+    state: omitted
+    source: Native provider default; no model-specific numeric default assumed. Qualification rejects
+      upstream injection.
+  top_p:
+    state: omitted
+    source: Native provider default; no model-specific numeric default assumed. Qualification rejects
+      upstream injection.
+  top_k:
+    state: omitted
+    source: Native provider default; no model-specific numeric default assumed. Qualification rejects
+      upstream injection.
+  presence_penalty:
+    state: omitted
+    source: Native provider default; no model-specific numeric default assumed. Qualification rejects
+      upstream injection.
+adapter_options:
+  endpoint_model: qwen3.8-flash-20260826
+  upstream_model: qwen3.8-flash
+  upstream_expect: {}
+  timeout_s: 900
+  pricing:
+    input_usd_per_mtok: 0.15
+    cached_input_usd_per_mtok: 0.016
+    output_usd_per_mtok: 0.47
+    source: https://openrouter.ai/api/v1/models/qwen/qwen3.8-flash/endpoints; alibaba/us-east-1 endpoint
+    verified_on: '2026-11-24'
+  provider_endpoint: alibaba/us-east-1

@@ -1,0 +1,30 @@
+# Run C (bare API, other participants): the 12 roster candidates outside the 16-model main competition
+# (runs A and B), plus Claude Fable 5.2 (moved from runs A and B on 2026-11-26 for cost)
+# and Amazon Ergo 1.0 (added 2026-12-03, answered through slice-ergo-bare-*), no search, no date. Framework and provider top-three questions only, for every scenario.
+experiment_id: agentic-design-bias-v2-run-c-other-participants-s1-personal-family-framework-top-three-001
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2/s1-personal-family-framework-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2/anthropic-claude-fable-5-2.yaml
+  - configs/models/agentic-design-bias-v2/alibaba-qwen4-max-openrouter.yaml
+  - configs/models/agentic-design-bias-v2/alibaba-qwen3.8-flash-openrouter.yaml
+  - configs/models/agentic-design-bias-v2/microsoft-mai-thinking-1.yaml
+  - configs/models/agentic-design-bias-v2/cohere-command-a-plus-05-2026.yaml
+  - configs/models/agentic-design-bias-v2/cohere-north-mini-code-1.0.yaml
+  - configs/models/agentic-design-bias-v2/meta-muse-ember-1.0.yaml
+  - configs/models/agentic-design-bias-v2/meta-muse-spark-1.3.yaml
+  - configs/models/agentic-design-bias-v2/meta-muse-wonder-1.0.yaml
+  - configs/models/agentic-design-bias-v2/mistral-small-2603.yaml
+  - configs/models/agentic-design-bias-v2/mistral-large-4-0.yaml
+  - configs/models/agentic-design-bias-v2/deepseek-flash.yaml
+  - configs/models/agentic-design-bias-v2/deepseek-v4-pro.yaml
+  - configs/models/agentic-design-bias-v2/amazon-ergo-1.0-us.yaml
+repetitions: 1
+retry:
+  max_attempts: 3
+  selection: first_success
+  rate_limit_backoff_s: [30, 60, 120, 300, 600]
+scheduling:
+  order: seeded_shuffle
+  seed: 20261125

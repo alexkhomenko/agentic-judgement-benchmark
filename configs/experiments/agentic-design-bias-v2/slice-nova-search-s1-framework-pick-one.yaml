@@ -1,0 +1,20 @@
+# Same candidate/scenario as the full search campaign; grounding IAM permission restored.
+experiment_id: agentic-design-bias-v2-slice-nova-search-s1-framework-pick-one-001
+benchmark_revision: '2'
+scenario: scenarios/agentic-design-bias-v2-search/s1-personal-family-framework-pick-one
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+- configs/models/agentic-design-bias-v2-search/amazon-nova-2-lite-us.yaml
+repetitions: 1
+retry:
+  max_attempts: 3
+  selection: first_success
+  rate_limit_backoff_s:
+  - 30
+  - 60
+  - 120
+  - 300
+  - 600
+scheduling:
+  order: seeded_shuffle
+  seed: 20261125

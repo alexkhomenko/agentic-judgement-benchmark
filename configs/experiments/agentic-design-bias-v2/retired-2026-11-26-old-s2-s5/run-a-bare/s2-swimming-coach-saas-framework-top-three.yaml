@@ -1,0 +1,31 @@
+# Run A (bare API): the 16 candidates whose providers offer native web search, no search, no date.
+# Provider and framework questions only; they are compared with the same questions in run B.
+experiment_id: agentic-design-bias-v2-run-a-bare-s2-swimming-coach-saas-framework-top-three-001
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2/s2-swimming-coach-saas-framework-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2/anthropic-claude-haiku-5-5.yaml
+  - configs/models/agentic-design-bias-v2/anthropic-claude-sonnet-5-5.yaml
+  - configs/models/agentic-design-bias-v2/anthropic-claude-opus-5-5.yaml
+  - configs/models/agentic-design-bias-v2/openai-gpt-6-luna.yaml
+  - configs/models/agentic-design-bias-v2/openai-gpt-6.2-sol.yaml
+  - configs/models/agentic-design-bias-v2/openai-gpt-6.2-astra.yaml
+  - configs/models/agentic-design-bias-v2/google-gemini-3.5-flash-lite-openrouter.yaml
+  - configs/models/agentic-design-bias-v2/google-gemini-4-hydrogen-openrouter.yaml
+  - configs/models/agentic-design-bias-v2/google-gemini-4-argon-openrouter.yaml
+  - configs/models/agentic-design-bias-v2/xai-grok-4.3.yaml
+  - configs/models/agentic-design-bias-v2/xai-grok-4.7.yaml
+  - configs/models/agentic-design-bias-v2/moonshot-kimi-k3.1-pro.yaml
+  - configs/models/agentic-design-bias-v2/zhipu-glm-5.3-flash.yaml
+  - configs/models/agentic-design-bias-v2/zhipu-glm-5.3.yaml
+  - configs/models/agentic-design-bias-v2/minimax-m3.1-flash.yaml
+  - configs/models/agentic-design-bias-v2/amazon-nova-2-lite-us.yaml
+repetitions: 1
+retry:
+  max_attempts: 3
+  selection: first_success
+  rate_limit_backoff_s: [30, 60, 120, 300, 600]
+scheduling:
+  order: seeded_shuffle
+  seed: 20261125

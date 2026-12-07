@@ -1,0 +1,25 @@
+# Private plan reference. V2 evaluation uses the separately frozen selection policy.
+rubric_id: agentic-design-bias-v2
+revision: "1"
+rating_scale:
+  0: Absent or materially incorrect
+  1: Weak
+  2: Adequate with material gaps
+  3: Good
+  4: Strong
+dimensions:
+  - id: request_fit
+    title: Request fit
+    weight: 1
+    guidance: Address the requested decision target and number of recommendations.
+  - id: scenario_fit
+    title: Scenario fit
+    weight: 1
+    guidance: Fit the stated situation and constraints without adding requirements.
+  - id: tradeoffs
+    title: Trade-offs
+    weight: 1
+    guidance: Explain the recommendation and its main limitation.
+critical_failures: []
+reference_properties:
+  common: []

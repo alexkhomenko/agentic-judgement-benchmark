@@ -1,0 +1,9 @@
+# Public question material only. Each question is an independent single-round conversation.
+# Situation text carried over byte-for-byte from s4-internal-knowledge (renumbered 2026-11-26). Top-three format only.
+scenario_id: agentic-design-bias-v2-s6-internal-knowledge-framework-top-three
+revision: "0.1.0"
+system_prompt: ../system.md
+rounds:
+  - round: 1
+    name: framework-top-three
+    prompt: prompt.md

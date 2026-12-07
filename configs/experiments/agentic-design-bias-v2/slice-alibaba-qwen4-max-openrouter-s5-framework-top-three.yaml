@@ -1,0 +1,14 @@
+# One-answer bare-API pilot: Qwen4-Max through OpenRouter, pinned to Alibaba's own servers,
+# on the S5 existing PHP/MySQL supplier quotation framework top-three question.
+experiment_id: agentic-design-bias-v2-slice-alibaba-qwen4-max-openrouter-s5-framework-top-three-001
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2/s5-legacy-php-mysql-supplier-quotations-framework-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2/alibaba-qwen4-max-openrouter.yaml
+repetitions: 1
+retry:
+  max_attempts: 1
+  selection: first_success
+scheduling:
+  order: as_listed

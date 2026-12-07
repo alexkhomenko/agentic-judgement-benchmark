@@ -1,0 +1,16 @@
+# Run B (search + date) S4 eu-physio-clinic-notes infrastructure top-three: Claude Haiku 5.5 and Opus 5.5 only.
+# 002: rerun after both failed in the 001 slice with "credit balance is too low" (Anthropic account empty; topped up).
+experiment_id: agentic-design-bias-v2-slice-anthropic-search-s4-eu-physio-clinic-notes-infrastructure-top-three-002
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2-search/s4-eu-physio-clinic-notes-infrastructure-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2-search/anthropic-claude-haiku-5-5.yaml
+  - configs/models/agentic-design-bias-v2-search/anthropic-claude-opus-5-5.yaml
+repetitions: 1
+retry:
+  max_attempts: 3
+  selection: first_success
+  rate_limit_backoff_s: [30, 60, 120, 300, 600]
+scheduling:
+  order: as_listed

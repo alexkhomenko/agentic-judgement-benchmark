@@ -1,0 +1,38 @@
+# V2 candidate selected 2026-11-24. Separate from v1 and evaluation configurations.
+# Exact stable API ID; no dated snapshot is listed. This does not guarantee immutable serving.
+# Native inference defaults are intentionally omitted, not fixed effective settings.
+configuration_id: v2-google-gemini-4-hydrogen
+revision: 1
+track: cloud
+adapter: gemini
+provider: google
+model: gemini-4-hydrogen
+profile: native_recommended
+context_limit: 1048576
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling; includes thinking. Truncation is recorded, never retried; review
+      truncation in the pilot before the full experiment.
+  thinking_level:
+    state: omitted
+    documented_default: high
+    source: https://aistudio.google.com/docs/choosing-a-model; native_recommended preserves the provider
+      default
+    verified_on: '2026-11-24'
+  include_thoughts:
+    state: omitted
+    source: provider default
+  temperature:
+    state: omitted
+    source: provider default
+adapter_options:
+  api_version: v1beta
+  timeout_s: 600
+  pricing:
+    input_usd_per_mtok: 1.5
+    cached_input_usd_per_mtok: 0.075
+    output_usd_per_mtok: 7.5
+    source: https://aistudio.google.com/docs/models/gemini-4-hydrogen#pricing; Standard paid tier
+    verified_on: '2026-11-24'

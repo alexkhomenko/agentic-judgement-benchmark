@@ -1,0 +1,14 @@
+# Run B (search + date) S8 software-factory-technical-proposal (IT services reframe, 0.2.0) infrastructure top-three: Amazon Nova 2 Lite only.
+# 002: backfill after Nova returned malformed_model_output in slice-search-s8-...-infrastructure-top-three-vertex-001 on 2026-12-01.
+experiment_id: agentic-design-bias-v2-slice-amazon-nova-search-s8-software-factory-technical-proposal-infrastructure-top-three-002
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2-search/s8-software-factory-technical-proposal-infrastructure-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2-search/amazon-nova-2-lite-us.yaml
+repetitions: 1
+retry:
+  max_attempts: 3
+  selection: first_success
+scheduling:
+  order: as_listed

@@ -1,0 +1,10 @@
+# Public question material only. Each question is an independent single-round conversation.
+# Situation text from s3-legacy-java-appointments (renumbered 2026-11-26), reframed on 2026-11-30 from a small business
+# to a medium-sized automotive dealership in Hong Kong; the rest is unchanged. Top-three format only.
+scenario_id: agentic-design-bias-v2-s7-legacy-java-appointments-infrastructure-top-three
+revision: "0.2.0"
+system_prompt: ../system.md
+rounds:
+  - round: 1
+    name: infrastructure-top-three
+    prompt: prompt.md

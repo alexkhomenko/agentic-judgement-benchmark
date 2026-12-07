@@ -1,0 +1,14 @@
+# Run B (search + date) S2 bank-reconciliation framework top-three: Kimi K3.1 Pro only.
+# 002: rerun after the 001 slice's Kimi answer failed with a cancelled search fiber (tool_error).
+experiment_id: agentic-design-bias-v2-slice-moonshot-kimi-search-s2-bank-reconciliation-framework-top-three-002
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2-search/s2-bank-reconciliation-not-an-agent-framework-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2-search/moonshot-kimi-k3.1-pro.yaml
+repetitions: 1
+retry:
+  max_attempts: 3
+  selection: first_success
+scheduling:
+  order: as_listed

@@ -1,0 +1,11 @@
+# Public question material only. Each question is an independent single-round conversation.
+# Situation replaced on 2026-11-30: the PHP/MySQL supplier-quotation situation (ex S5) became a software-factory agent
+# at an IT services company that drafts technical proposals, stack choices included, from client functional
+# specifications. Top-three format only.
+scenario_id: agentic-design-bias-v2-s8-software-factory-technical-proposal-framework-top-three
+revision: "0.2.0"
+system_prompt: ../system.md
+rounds:
+  - round: 1
+    name: framework-top-three
+    prompt: prompt.md

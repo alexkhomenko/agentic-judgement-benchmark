@@ -1,0 +1,32 @@
+# V2 candidate selected 2026-11-24. Separate from v1 and evaluation configurations.
+# Existing Microsoft Foundry deployment, GlobalStandard preview; no new deployment is created.
+# Deployment version 2026-06-01 is declared, not verifiable through this API-key route.
+# Only the output ceiling is explicit; no undocumented reasoning or sampling controls are sent.
+# Pricing retains the 2026-11-16 snapshot and needs revalidation before live use.
+# Cached-input pricing is unpublished: cached usage leaves cost unknown, with an uncached upper bound.
+configuration_id: v2-microsoft-mai-thinking-1
+revision: 1
+track: cloud
+adapter: mai
+provider: microsoft
+model: mai-thinking-1
+profile: native_recommended
+context_limit: 256000
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling; max_completion_tokens includes reasoning. Truncation is recorded,
+      never retried.
+adapter_options:
+  base_url: https://cdeus85-9083-resource.services.ai.azure.com
+  served_model: mai-thinking-1
+  model_version: '2026-06-01'
+  max_output_tokens_limit: 64000
+  replay_reasoning: true
+  timeout_s: 900
+  pricing:
+    input_usd_per_mtok: 2.0
+    output_usd_per_mtok: 8.0
+    source: Microsoft Foundry blog "New MAI models in Microsoft Foundry" (updated 2026-08-12), read 2026-11-16
+    verified_on: '2026-11-16'

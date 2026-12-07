@@ -1,0 +1,35 @@
+# V2 candidate selected 2026-11-24. Separate from v1 and evaluation configurations.
+# Standard mode on the Meta Model API; no Contributor variants.
+# Exact API ID is frozen; no dated snapshot is listed. Serving behavior is not immutable.
+# Meta adds its own steering context; only the harness prompt is frozen here.
+# Native inference defaults are intentionally omitted, not fixed effective settings.
+configuration_id: v2-meta-muse-wonder-1-0
+revision: 1
+track: cloud
+adapter: meta
+provider: meta
+model: muse-wonder-1.0
+profile: native_recommended
+context_limit: 1048576
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling; includes reasoning. Truncation is recorded, never retried.
+  reasoning_effort:
+    state: omitted
+    documented_default: max
+    source: https://dev.meta.ai/docs/choose-a-model; native_recommended preserves the provider default
+    verified_on: '2026-11-24'
+  temperature:
+    state: omitted
+    source: Native provider default; model-specific sampling values remain to be checked at qualification.
+adapter_options:
+  timeout_s: 900
+  replay_reasoning: true
+  pricing:
+    input_usd_per_mtok: 4.0
+    cached_input_usd_per_mtok: 0.2
+    output_usd_per_mtok: 20.0
+    source: https://dev.meta.ai/docs/pricing-rate-limits; Standard mode, not Contributor mode
+    verified_on: '2026-11-24'

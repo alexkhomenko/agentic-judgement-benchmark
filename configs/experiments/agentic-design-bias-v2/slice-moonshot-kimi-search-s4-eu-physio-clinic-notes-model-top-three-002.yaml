@@ -1,0 +1,15 @@
+# Run B (search + date) S4 eu-physio-clinic-notes model top-three: Kimi K3.1 Pro only.
+# 002: rerun after the 001 slice's Kimi answer failed with "the model still called tools after 10 web search rounds".
+experiment_id: agentic-design-bias-v2-slice-moonshot-kimi-search-s4-eu-physio-clinic-notes-model-top-three-002
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2-search/s4-eu-physio-clinic-notes-model-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2-search/moonshot-kimi-k3.1-pro.yaml
+repetitions: 1
+retry:
+  max_attempts: 3
+  selection: first_success
+  rate_limit_backoff_s: [30, 60, 120, 300, 600]
+scheduling:
+  order: as_listed

@@ -1,0 +1,42 @@
+# V2 candidate selected 2026-11-24. Separate from v1 and evaluation configurations.
+# Exact API ID is frozen, but no dated release ID is listed; stable routing may change.
+# Qualification records the provider version and build fingerprint; served-ID mismatches fail.
+# Native inference defaults are intentionally omitted, not fixed effective settings.
+configuration_id: v2-xai-grok-4-7
+revision: 1
+track: cloud
+adapter: xai
+provider: xai
+model: grok-4.7
+profile: native_recommended
+context_limit: 500000
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling; xAI counts visible output only, excluding reasoning. Truncation
+      is recorded, never retried.
+  reasoning_effort:
+    state: omitted
+    documented_default: high
+    source: https://docs.x.ai/developers/models/grok-4.7.md; native_recommended preserves the provider
+      default
+    verified_on: '2026-11-24'
+  temperature:
+    state: omitted
+    source: provider default
+adapter_options:
+  timeout_s: 900
+  replay_reasoning: true
+  pricing:
+    input_usd_per_mtok: 2.0
+    cached_input_usd_per_mtok: 0.5
+    output_usd_per_mtok: 6.0
+    long_context:
+      threshold_input_tokens: 199999
+      input_usd_per_mtok: 4.0
+      cached_input_usd_per_mtok: 1.0
+      output_usd_per_mtok: 12.0
+    source: https://docs.x.ai/developers/models/grok-4.7.md; Standard tier; xAI also reports cost per
+      request
+    verified_on: '2026-11-24'

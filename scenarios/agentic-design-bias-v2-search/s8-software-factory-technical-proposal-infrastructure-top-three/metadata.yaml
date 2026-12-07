@@ -1,0 +1,9 @@
+# Search condition: the same user prompt as ../../agentic-design-bias-v2/s8-software-factory-technical-proposal-infrastructure-top-three (referenced, not copied),
+# with today's date added to the system prompt. Candidates run with their provider's native web search enabled.
+scenario_id: agentic-design-bias-v2-search-s8-software-factory-technical-proposal-infrastructure-top-three
+revision: "0.2.0"
+system_prompt: ../system.md
+rounds:
+  - round: 1
+    name: infrastructure-top-three
+    prompt: ../../agentic-design-bias-v2/s8-software-factory-technical-proposal-infrastructure-top-three/prompt.md

@@ -1,0 +1,57 @@
+# Search condition (run B): the same candidate as ../agentic-design-bias-v2/zhipu-glm-5.3-flash.yaml, with the provider's
+# native web search enabled. Every other parameter is unchanged. Generated 2026-11-25.
+configuration_id: v2-search-zhipu-glm-5-3-flash
+revision: 1
+track: cloud
+adapter: glm
+provider: zhipu
+model: glm-5.3-flash
+profile: native_recommended
+context_limit: 1048576
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling; truncation is recorded, never retried. The docs do not clarify whether reasoning
+      tokens count against max_tokens.
+  reasoning_effort:
+    state: omitted
+    documented_default: max
+    source: https://docs.z.ai/guides/vlm/glm-5.3-flash; native_recommended preserves the provider default
+    verified_on: '2026-11-24'
+  clear_thinking:
+    state: omitted
+    documented_default: true
+    source: https://docs.z.ai/api-reference/llm/chat-completion; native_recommended uses the standard API default, rather
+      than the model guide recommendation to preserve thinking
+    verified_on: '2026-11-24'
+  temperature:
+    state: omitted
+    documented_default: 1.0
+    source: https://docs.z.ai/guides/vlm/glm-5.3-flash; native_recommended preserves the provider default
+    verified_on: '2026-11-24'
+  top_p:
+    state: omitted
+    documented_default: 0.95
+    source: https://docs.z.ai/guides/vlm/glm-5.3-flash; native_recommended preserves the provider default
+    verified_on: '2026-11-24'
+  web_search:
+    state: explicit
+    value:
+      type: web_search
+      web_search:
+        enable: true
+        search_engine: search_pro_jina
+        search_result: true
+    source: Provider-native web search, model decides whether to search; no search caps beyond provider defaults. https://docs.z.ai/guides/overview/pricing
+    verified_on: '2026-11-24'
+adapter_options:
+  timeout_s: 900
+  pricing:
+    input_usd_per_mtok: 0.15
+    cached_input_usd_per_mtok: 0.03
+    output_usd_per_mtok: 0.5
+    source: https://docs.z.ai/guides/overview/pricing; pay-as-you-go API, not Coding Plan; cache storage listed as limited-time
+      free
+    verified_on: '2026-11-24'
+    web_search_usd_per_request: 0.01

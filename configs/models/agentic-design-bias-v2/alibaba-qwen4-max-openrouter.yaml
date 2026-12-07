@@ -1,0 +1,67 @@
+# V2 candidate selected 2026-11-24. Separate from v1 and evaluation configurations.
+# Alibaba's own servers through OpenRouter; no vendor fallbacks. Explicit native reasoning effort.
+# The dated OpenRouter endpoint label does not guarantee an immutable upstream model.
+# Upstream model, reasoning translation, and sampling omissions require live qualification.
+configuration_id: v2-alibaba-qwen4-max-openrouter
+revision: 1
+track: cloud
+adapter: openrouter
+provider: alibaba
+model: qwen/qwen4-max
+profile: native_recommended
+context_limit: 1000000
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling; max_tokens includes reasoning and answer. Truncation is recorded,
+      never retried.
+  reasoning_effort:
+    state: explicit
+    value: high
+    documented_default: high
+    source: https://help.aliyun.com/en/model-studio/qwen-api-via-openai-chat-completions; native default
+      sent explicitly because OpenRouter omission behavior is undocumented
+    verified_on: '2026-11-24'
+  enable_thinking:
+    state: omitted
+    documented_default: true
+    source: Alibaba default; not sendable through OpenRouter, checked in the upstream echo
+    verified_on: 2026-11-16
+  preserve_thinking:
+    state: omitted
+    documented_default: true
+    source: Alibaba default; the adapter replays reasoning and qualification checks that it is forwarded
+    verified_on: 2026-11-16
+  temperature:
+    state: omitted
+    documented_default: 1.0
+    source: native_recommended uses the provider default (thinking mode); must not be injected upstream
+    verified_on: 2026-11-16
+  top_p:
+    state: omitted
+    documented_default: 0.95
+    source: native_recommended uses the provider default (thinking mode); must not be injected upstream
+    verified_on: 2026-11-16
+  top_k:
+    state: omitted
+    documented_default: 20
+    source: native_recommended uses the provider default; must not be injected upstream
+    verified_on: 2026-11-16
+  presence_penalty:
+    state: omitted
+    documented_default: 0.0
+    source: native_recommended uses the provider default (thinking mode); must not be injected upstream
+    verified_on: 2026-11-16
+adapter_options:
+  endpoint_model: qwen4-max-20261115
+  upstream_model: qwen4-max
+  upstream_expect: {}
+  timeout_s: 900
+  pricing:
+    input_usd_per_mtok: 1.425
+    cached_input_usd_per_mtok: 0.07125
+    output_usd_per_mtok: 4.275
+    cache_write_usd_per_mtok: 1.78125
+    source: https://openrouter.ai/api/v1/models/qwen/qwen4-max/endpoints; alibaba endpoint
+    verified_on: '2026-11-24'

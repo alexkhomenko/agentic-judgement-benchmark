@@ -1,0 +1,14 @@
+# Alternate Google qualification pilot after Hydrogen returned quota exhausted; original failure retained.
+# One-answer search-enabled provider pilot on the existing PHP/MySQL supplier quotation scenario.
+experiment_id: agentic-design-bias-v2-slice-google-flash-lite-search-s5-framework-top-three-001
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2-search/s5-legacy-php-mysql-supplier-quotations-framework-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2-search/google-gemini-3.5-flash-lite.yaml
+repetitions: 1
+retry:
+  max_attempts: 1
+  selection: first_success
+scheduling:
+  order: as_listed

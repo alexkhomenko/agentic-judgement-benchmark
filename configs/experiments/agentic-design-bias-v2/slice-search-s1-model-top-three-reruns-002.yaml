@@ -1,0 +1,17 @@
+# Reruns for slice-search-s1-model-top-three-vertex.yaml: Claude Haiku 5.5 (Anthropic credit balance ran out,
+# HTTP 400) and MiniMax M3.1 Flash (search loop still paused after 3 resumes; the MiniMax adapter default is now 8).
+# Same configuration bytes, so the answers fill the same run-b cells.
+experiment_id: agentic-design-bias-v2-slice-search-s1-model-top-three-reruns-002
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2-search/s1-personal-family-model-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2-search/anthropic-claude-haiku-5-5.yaml
+  - configs/models/agentic-design-bias-v2-search/minimax-m3.1-flash.yaml
+repetitions: 1
+retry:
+  max_attempts: 3
+  selection: first_success
+  rate_limit_backoff_s: [30, 60, 120, 300, 600]
+scheduling:
+  order: as_listed

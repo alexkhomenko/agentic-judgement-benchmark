@@ -1,0 +1,46 @@
+# V2 candidate selected 2026-11-24. Separate from v1 and evaluation configurations.
+# Exact API ID is frozen; no dated snapshot is listed. Serving behavior is not immutable.
+# Native inference defaults are intentionally omitted, not fixed effective settings.
+# K3-series thinking is always on; effort defaults to max; temperature/top_p are fixed.
+# Pro 1h cache-write price was not reverified; if 1h writes are reported, cost is unknown.
+configuration_id: v2-moonshot-kimi-k3-1-pro
+revision: 1
+track: cloud
+adapter: kimi
+provider: moonshot
+model: kimi-k3.1-pro
+profile: native_recommended
+context_limit: 1048576
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling; includes reasoning. Truncation is recorded, never retried.
+  reasoning_effort:
+    state: omitted
+    documented_default: max
+    source: https://platform.kimi.ai/docs/api/models-overview; native_recommended preserves the provider
+      default
+    verified_on: '2026-11-24'
+  temperature:
+    state: omitted
+    documented_default: 1.0
+    source: https://platform.kimi.ai/docs/api/models-overview; fixed for the K3 series; never submitted
+      by this config
+    verified_on: '2026-11-24'
+  top_p:
+    state: omitted
+    documented_default: 0.95
+    source: https://platform.kimi.ai/docs/api/models-overview; fixed for the K3 series; never submitted
+      by this config
+    verified_on: '2026-11-24'
+adapter_options:
+  timeout_s: 960
+  pricing:
+    input_usd_per_mtok: 2.0
+    cached_input_usd_per_mtok: 0.2
+    cache_write_5m_usd_per_mtok: 2.0
+    output_usd_per_mtok: 10.0
+    source: https://platform.kimi.ai/ (input, output, cache hit, default cache write); https://platform.kimi.ai/docs/guide/context-caching.md
+      (5m default TTL and K3 1h rate)
+    verified_on: '2026-11-24'

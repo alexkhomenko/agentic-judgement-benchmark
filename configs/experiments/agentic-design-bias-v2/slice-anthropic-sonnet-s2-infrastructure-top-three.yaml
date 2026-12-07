@@ -1,0 +1,13 @@
+# Same one-answer protocol as the earlier Gemma S2 slice, with Claude Sonnet 5.5, on the S2 infrastructure top-three question.
+experiment_id: agentic-design-bias-v2-slice-anthropic-sonnet-s2-infrastructure-top-three-001
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2/s2-swimming-coach-saas-infrastructure-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2/anthropic-claude-sonnet-5-5.yaml
+repetitions: 1
+retry:
+  max_attempts: 1
+  selection: first_success
+scheduling:
+  order: as_listed

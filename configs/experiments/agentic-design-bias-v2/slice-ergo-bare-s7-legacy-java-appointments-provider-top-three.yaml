@@ -1,0 +1,15 @@
+# Amazon Ergo 1.0 backfill (run C, bare) for s7-legacy-java-appointments-provider-top-three; it joined run C on 2026-12-03,
+# after the other candidates had answered this question. Same scenario and candidate bytes as run-c-other-participants.
+experiment_id: agentic-design-bias-v2-slice-ergo-bare-s7-legacy-java-appointments-provider-top-three-001
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2/s7-legacy-java-appointments-provider-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2/amazon-ergo-1.0-us.yaml
+repetitions: 1
+retry:
+  max_attempts: 3
+  selection: first_success
+  rate_limit_backoff_s: [30, 60, 120, 300, 600]
+scheduling:
+  order: as_listed

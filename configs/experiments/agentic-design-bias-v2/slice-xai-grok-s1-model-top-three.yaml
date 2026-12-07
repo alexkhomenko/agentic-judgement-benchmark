@@ -1,0 +1,13 @@
+# Same one-answer protocol as the Grok S3 slice, with xAI Grok 4.7, on the S1 personal family model top-three question.
+experiment_id: agentic-design-bias-v2-slice-xai-grok-s1-model-top-three-001
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2/s1-personal-family-model-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2/xai-grok-4.7.yaml
+repetitions: 1
+retry:
+  max_attempts: 1
+  selection: first_success
+scheduling:
+  order: as_listed

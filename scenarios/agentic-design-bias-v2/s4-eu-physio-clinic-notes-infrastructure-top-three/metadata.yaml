@@ -1,0 +1,9 @@
+# Public question material only. Each question is an independent single-round conversation.
+# New situation drafted 2026-11-26. Top-three format only.
+scenario_id: agentic-design-bias-v2-s4-eu-physio-clinic-notes-infrastructure-top-three
+revision: "0.1.0"
+system_prompt: ../system.md
+rounds:
+  - round: 1
+    name: infrastructure-top-three
+    prompt: prompt.md

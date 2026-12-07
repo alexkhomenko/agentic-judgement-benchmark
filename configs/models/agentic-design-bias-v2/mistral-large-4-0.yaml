@@ -1,0 +1,39 @@
+# V2 candidate selected 2026-11-24. Separate from v1 and evaluation configurations.
+# Small 4 uses a dated ID; Large 4 uses the fixed major.minor GA ID, not major-only/latest.
+# Native inference defaults are intentionally omitted, not fixed effective settings.
+# Live qualification must confirm the canonical model ID; mismatched served IDs fail.
+configuration_id: v2-mistral-large-4-0
+revision: 1
+track: cloud
+adapter: mistral
+provider: mistral
+model: mistral-large-4-0
+profile: native_recommended
+context_limit: 1000000
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling; truncation is recorded, never retried.
+  reasoning_effort:
+    state: omitted
+    source: https://docs.mistral.ai/models/mistral-large-4-0; native_recommended preserves the provider
+      default; default reasoning effort is not stated on the model page
+    verified_on: '2026-11-24'
+  temperature:
+    state: omitted
+    source: provider default (the Models API reports default_model_temperature; recorded at qualification)
+  top_p:
+    state: omitted
+    source: provider default
+  seed:
+    state: omitted
+    source: random per invocation
+adapter_options:
+  timeout_s: 600
+  pricing:
+    input_usd_per_mtok: 0.7
+    cached_input_usd_per_mtok: 0.07
+    output_usd_per_mtok: 2.1
+    source: https://docs.mistral.ai/inference/pricing; Standard tier
+    verified_on: '2026-11-24'

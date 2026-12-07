@@ -1,0 +1,47 @@
+# V2 candidate selected 2026-11-24. Separate from v1 and evaluation configurations.
+# Exact stable API ID; no dated snapshot is listed. This does not guarantee immutable serving.
+# Native inference defaults are intentionally omitted, not fixed effective settings.
+# Carbon changes price 2026-12-01. rate_periods records published rates for review only.
+# The current adapter does not select a rate period: no flat rates means cost is unknown.
+configuration_id: v2-google-gemini-4-carbon
+revision: 1
+track: cloud
+adapter: gemini
+provider: google
+model: gemini-4-carbon
+profile: native_recommended
+context_limit: 1048576
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling; includes thinking. Truncation is recorded, never retried; review
+      truncation in the pilot before the full experiment.
+  thinking_level:
+    state: omitted
+    documented_default: medium
+    source: https://aistudio.google.com/docs/choosing-a-model; native_recommended preserves the provider
+      default
+    verified_on: '2026-11-24'
+  include_thoughts:
+    state: omitted
+    source: provider default
+  temperature:
+    state: omitted
+    source: provider default
+adapter_options:
+  api_version: v1beta
+  timeout_s: 600
+  pricing:
+    source: https://aistudio.google.com/docs/models/gemini-4-carbon#pricing; Standard paid tier; date-aware
+      cost calculation pending
+    verified_on: '2026-11-24'
+    rate_periods:
+    - through: '2026-11-30'
+      input_usd_per_mtok: 2.0
+      cached_input_usd_per_mtok: 0.1
+      output_usd_per_mtok: 10.0
+    - from: '2026-12-01'
+      input_usd_per_mtok: 4.0
+      cached_input_usd_per_mtok: 0.2
+      output_usd_per_mtok: 20.0

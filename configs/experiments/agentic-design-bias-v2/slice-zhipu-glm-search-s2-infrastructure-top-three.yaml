@@ -1,0 +1,15 @@
+# Search-condition pilot: GLM-5.3 with Z.ai's native web_search tool and the dated system prompt,
+# on the S2 swimming coach cloud-platform top-three question. One answer.
+experiment_id: agentic-design-bias-v2-slice-zhipu-glm-search-s2-infrastructure-top-three-001
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2-search/s2-swimming-coach-saas-infrastructure-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2-search/zhipu-glm-5.3.yaml
+repetitions: 1
+retry:
+  max_attempts: 1
+  selection: first_success
+  rate_limit_backoff_s: [30, 60, 120, 300]
+scheduling:
+  order: as_listed

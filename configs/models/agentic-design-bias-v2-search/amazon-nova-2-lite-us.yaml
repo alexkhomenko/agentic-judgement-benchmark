@@ -1,0 +1,52 @@
+# Search condition (run B): the same candidate as ../agentic-design-bias-v2/amazon-nova-2-lite-us.yaml, with the provider's
+# native web search enabled. Every other parameter is unchanged. Generated 2026-11-25.
+configuration_id: v2-search-amazon-nova-2-lite-us
+revision: 1
+track: cloud
+adapter: bedrock
+provider: bedrock
+model: us.amazon.nova-2-lite-v1:0
+profile: native_recommended
+context_limit: 1000000
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling. Nova 2 Lite model card lists 64K max output, while request-response-schema lists
+      5000; the 16000 ceiling still needs live validation at the requested budget.
+  temperature:
+    state: omitted
+    documented_default: 0.7
+    source: https://docs.aws.amazon.com/nova/latest/nova2-userguide/request-response-schema.html; native provider default
+    verified_on: '2026-11-24'
+  top_p:
+    state: omitted
+    documented_default: 0.9
+    source: https://docs.aws.amazon.com/nova/latest/nova2-userguide/request-response-schema.html; native provider default
+    verified_on: '2026-11-24'
+  reasoning:
+    state: omitted
+    documented_default: disabled
+    source: https://docs.aws.amazon.com/nova/latest/nova2-userguide/extended-thinking.html; native default is disabled
+    verified_on: '2026-11-24'
+  web_search:
+    state: explicit
+    value:
+      systemTool:
+        name: nova_grounding
+    source: Provider-native web search, model decides whether to search; no search caps beyond provider defaults. AWS Price
+      List API, AmazonBedrock us-east-1, USE1-Nova2.0Lite-nova-grounding
+    verified_on: '2026-11-24'
+adapter_options:
+  region: us-east-1
+  timeout_s: 3600
+  max_output_tokens_limit: 64000
+  pricing:
+    input_usd_per_mtok: 0.33
+    output_usd_per_mtok: 2.75
+    cache_read_usd_per_mtok: 0.0825
+    cache_write_usd_per_mtok: 0.0
+    source: 'Retained from configs/models/amazon/nova-2-lite-us.yaml: AWS Price List API, AmazonBedrock us-east-1, publicationDate
+      2026-11-11; verified 2026-11-16; revalidate before live experiment.'
+    verified_on: '2026-11-16'
+    web_search_usd_per_request: 0.03

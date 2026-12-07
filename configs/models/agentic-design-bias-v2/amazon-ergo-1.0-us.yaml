@@ -1,0 +1,38 @@
+# V2 candidate added 2026-12-03 for run C (bare only). Amazon's open-weights Ergo 1.0, launched 2026-12-01.
+# US geographic inference profile, source Region us-east-1 (In-Region inference is not supported), like Nova 2 Lite.
+# Qualification must verify the profile and foundation model; responses omit model identity.
+# Reasoning cannot be turned off; the native default effort (medium) applies because nothing is sent.
+# No sampling controls are sent: Bedrock's model metadata hides them for this model and documents no defaults.
+# Bare only: the bedrock adapter supports Nova Web Grounding, not the Bedrock web search tool Ergo uses.
+configuration_id: v2-amazon-ergo-1-0-us
+revision: 1
+track: cloud
+adapter: bedrock
+provider: bedrock
+model: us.amazon.ergo-1.0
+profile: native_recommended
+context_limit: 1000000
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling; reasoning uses part of it. Model card lists 128K (131072) max output and
+      advises at least 8192.
+  reasoning:
+    state: omitted
+    documented_default: medium
+    source: Bedrock GetFoundationModel amazon.ergo-1.0 (us-east-1), converse.additionalRequestFieldsSchema
+      reasoning_config default; native provider default
+    verified_on: '2026-12-03'
+adapter_options:
+  region: us-east-1
+  timeout_s: 3600
+  max_output_tokens_limit: 131072
+  pricing:
+    input_usd_per_mtok: 1.10
+    output_usd_per_mtok: 3.30
+    cache_read_usd_per_mtok: 0.033
+    cache_write_usd_per_mtok: 1.375
+    source: AWS Price List API, AmazonBedrock us-east-1, publicationDate 2026-12-01, US cross-Region Standard tier;
+      matches https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html
+    verified_on: '2026-12-03'

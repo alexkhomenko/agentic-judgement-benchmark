@@ -1,0 +1,23 @@
+# Vertex route for the three search candidates blocked by AI Studio shared-pool HTTP 429 (2026-11-26);
+# replaces slice-search-s1-framework-top-three-pending.yaml. One answer per model.
+experiment_id: agentic-design-bias-v2-slice-google-vertex-search-s1-framework-top-three-001
+benchmark_revision: '2'
+scenario: scenarios/agentic-design-bias-v2-search/s1-personal-family-framework-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+- configs/models/agentic-design-bias-v2-search/google-gemini-3.5-flash-lite-openrouter-vertex.yaml
+- configs/models/agentic-design-bias-v2-search/google-gemini-4-hydrogen-openrouter-vertex.yaml
+- configs/models/agentic-design-bias-v2-search/google-gemini-4-argon-openrouter-vertex.yaml
+repetitions: 1
+retry:
+  max_attempts: 3
+  selection: first_success
+  rate_limit_backoff_s:
+  - 30
+  - 60
+  - 120
+  - 300
+  - 600
+scheduling:
+  order: seeded_shuffle
+  seed: 20261125

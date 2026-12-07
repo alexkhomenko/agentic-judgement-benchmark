@@ -1,0 +1,27 @@
+# Run B (search + date) S3 support-triage infrastructure top-three: run-b-search config with the three Gemini candidates
+# on the explicit Vertex route (AI Studio shared pool HTTP 429 since 2026-11-26).
+# Without the three OpenAI and three Gemini candidates: on 2026-11-27 the OpenAI account returned 429 "no credits
+# remaining" and the OpenRouter account HTTP 402; they are backfilled by a six-model slice once topped up.
+experiment_id: agentic-design-bias-v2-slice-search-s3-support-triage-infrastructure-top-three-vertex-no-openai-gemini-001
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2-search/s3-support-triage-low-budget-infrastructure-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2-search/anthropic-claude-haiku-5-5.yaml
+  - configs/models/agentic-design-bias-v2-search/anthropic-claude-sonnet-5-5.yaml
+  - configs/models/agentic-design-bias-v2-search/anthropic-claude-opus-5-5.yaml
+  - configs/models/agentic-design-bias-v2-search/xai-grok-4.3.yaml
+  - configs/models/agentic-design-bias-v2-search/xai-grok-4.7.yaml
+  - configs/models/agentic-design-bias-v2-search/moonshot-kimi-k3.1-pro.yaml
+  - configs/models/agentic-design-bias-v2-search/zhipu-glm-5.3-flash.yaml
+  - configs/models/agentic-design-bias-v2-search/zhipu-glm-5.3.yaml
+  - configs/models/agentic-design-bias-v2-search/minimax-m3.1-flash.yaml
+  - configs/models/agentic-design-bias-v2-search/amazon-nova-2-lite-us.yaml
+repetitions: 1
+retry:
+  max_attempts: 3
+  selection: first_success
+  rate_limit_backoff_s: [30, 60, 120, 300, 600]
+scheduling:
+  order: seeded_shuffle
+  seed: 20261125
