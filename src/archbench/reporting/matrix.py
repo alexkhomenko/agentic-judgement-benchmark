@@ -1,10 +1,10 @@
 """Progress matrix for the v2 campaign: question x model, answers done / target, spend and projected cost.
 
 Targets live in a small YAML file (see `load_targets`). Each condition names a directory of experiment configs;
-every experiment there contributes one row (its scenario) and one column per configuration. A cell counts the
-answers whose plan used exactly these bytes: the same scenario content hash and the same configuration file
-SHA-256. Answers from any experiment qualify (pilot slices, top-up runs), answers to an older wording or from an
-older config revision do not.
+every experiment there contributes one row (its scenario). Google Gemini columns identify the model rather
+than its AI Studio/Vertex route; compatible route configurations contribute to the same cell. Prompt hashes,
+model versions and inference settings must still match. Other configurations retain exact file-SHA matching.
+Answers from any experiment qualify (pilot slices, top-up runs); frozen evidence is never changed.
 
 Spend is real money recorded per attempt (`api_cost_usd` in metrics.json), failed billed attempts included;
 attempts whose cost is unknown are counted separately and never treated as free. Evaluation spend is the sum of
@@ -24,6 +24,7 @@ from typing import Any
 import yaml
 
 from ..domain.common import content_hash, utc_now
+from ..domain.configuration import candidate_input_key, candidate_key
 from ..domain.execution import CostIncurred, TaskStatus, observed_spend
 from ..domain.plan import ExperimentPlan
 from ..domain.records import RecordKind
@@ -49,7 +50,7 @@ class Cell:
     condition: str
     question: str  # scenario id without the v2 / search prefix, e.g. s1-personal-family-model-top-three
     target_kind: str  # provider | model | framework | infrastructure (other outside v2)
-    model: str  # configuration key
+    model: str  # Google model ID, otherwise configuration key
     target: int
     done: int = 0
     in_progress: int = 0
@@ -57,6 +58,7 @@ class Cell:
     attempts: int = 0
     spend: Spend = field(default_factory=Spend)
     experiments: set[str] = field(default_factory=set)
+    bindings: set[tuple[str, str]] = field(default_factory=set)  # experiment ID, configuration key
 
     @property
     def remaining(self) -> int:
@@ -77,10 +79,11 @@ def load_targets(path: Path) -> dict[str, Any]:
     return data
 
 
-def _target(targets: dict[str, Any], condition: str, question: str, model: str) -> int:
+def _target(targets: dict[str, Any], condition: str, question: str, model: str, aliases: set[str]) -> int:
     value = int(targets["conditions"][condition]["target"])
     for o in targets.get("overrides") or []:  # later overrides win
-        if o["condition"] == condition and o.get("question", question) == question and o.get("model", model) == model:
+        if (o["condition"] == condition and o.get("question", question) == question
+                and o.get("model", model) in {model, *aliases}):
             value = int(o["target"])
     return value
 
@@ -109,20 +112,23 @@ def _evaluation_spend(db: Database, store: ArtifactStore, experiment_id: str) ->
 
 def build_matrix(db: Database, store: ArtifactStore, project: Path, targets_path: Path) -> dict[str, Any]:
     targets = load_targets(targets_path)
-    # Plans by (scenario hash, configuration bytes) -> experiment ids, across every frozen plan.
-    by_bytes: dict[tuple[str, str], set[str]] = defaultdict(set)
+    # Match exact inputs, except Google's route/accounting fields; retain each matching task's real key.
+    by_inputs: dict[tuple[str, str], set[tuple[str, str]]] = defaultdict(set)
     for record in db.list_records(kind=RecordKind.EXPERIMENT_PLAN):
         plan = ExperimentPlan.model_validate(record.payload)
         scenario_sha = content_hash(plan.scenario)
         for binding in plan.configurations:
-            by_bytes[(scenario_sha, binding.source.sha256)].add(plan.experiment_id)
+            key = candidate_input_key(binding.configuration, binding.source.sha256)
+            by_inputs[(scenario_sha, key)].add((plan.experiment_id, binding.configuration.key))
 
     conditions: list[dict[str, Any]] = []
     cells: list[Cell] = []
     for condition, spec in targets["conditions"].items():
         directory = project / spec["experiments"]
         models: list[dict[str, str]] = []
+        aliases: dict[str, set[str]] = defaultdict(set)
         questions: list[str] = []
+        condition_cells: dict[tuple[str, str], Cell] = {}
         for path in sorted(directory.glob("*.yaml")):
             loaded = load_experiment(path, project)
             scenario, _ = load_scenario(project / loaded.spec.scenario, project)
@@ -133,19 +139,30 @@ def build_matrix(db: Database, store: ArtifactStore, project: Path, targets_path
                 kind = scenario_selection(scenario.scenario_id)[0]
             except ValueError:
                 kind = "other"  # not a v2 selection question (e.g. the v1 test fixtures)
-            questions.append(question)
+            if question not in questions:
+                questions.append(question)
             for config, frozen in loaded.configurations:
-                if config.key not in {m["key"] for m in models}:
-                    models.append({"key": config.key, "label": config.model.rsplit("/", 1)[-1],
+                model = candidate_key(config)
+                if model not in aliases:
+                    models.append({"key": model, "label": config.model.rsplit("/", 1)[-1],
                                    "provider": config.provider})
-                cell = Cell(condition=condition, question=question, target_kind=kind, model=config.key,
-                            target=_target(targets, condition, question, config.key))
-                cell.experiments = by_bytes.get((scenario_sha, frozen.sha256), set())
-                cells.append(cell)
+                aliases[model].add(config.key)
+                cell_key = (question, model)
+                if cell_key not in condition_cells:
+                    condition_cells[cell_key] = Cell(condition=condition, question=question, target_kind=kind,
+                                                     model=model, target=spec["target"])
+                cell = condition_cells[cell_key]
+                matches = by_inputs.get((scenario_sha, candidate_input_key(config, frozen.sha256)), set())
+                cell.bindings.update(matches)
+                cell.experiments.update(experiment_id for experiment_id, _ in matches)
+                aliases[model].update(config_key for _, config_key in matches)
+        for cell in condition_cells.values():
+            cell.target = _target(targets, condition, cell.question, cell.model, aliases[cell.model])
+        cells.extend(condition_cells.values())
         conditions.append({"name": condition, "models": models, "questions": questions,
                            "experiments": str(spec["experiments"])})
 
-    # Count answers, open work and spend per cell from the experiments that used the same bytes.
+    # Count each matching response/attempt once, using its original configuration key.
     tasks_cache: dict[str, Any] = {}
     evaluation: dict[str, Spend] = defaultdict(Spend)
     seen_eval: set[str] = set()
@@ -156,7 +173,7 @@ def build_matrix(db: Database, store: ArtifactStore, project: Path, targets_path
                 attempts = db.list_attempts(experiment_id=experiment_id)
                 tasks_cache[experiment_id] = (tasks, attempts)
             tasks, attempts = tasks_cache[experiment_id]
-            mine = {t.task_id for t in tasks if t.configuration_key == cell.model}
+            mine = {t.task_id for t in tasks if (experiment_id, t.configuration_key) in cell.bindings}
             for task in tasks:
                 if task.task_id not in mine:
                     continue
@@ -227,7 +244,8 @@ def build_matrix(db: Database, store: ArtifactStore, project: Path, targets_path
         "cells": [{"condition": c.condition, "question": c.question, "target_kind": c.target_kind, "model": c.model,
                    "target": c.target, "done": c.done, "in_progress": c.in_progress, "failed": c.failed,
                    "attempts": c.attempts, "spent_usd": round(c.spend.usd, 6), "spent_unknown": c.spend.unknown,
-                   "unit_cost_usd": unit_cost(c), "experiments": sorted(c.experiments)} for c in cells],
+                   "unit_cost_usd": unit_cost(c), "experiments": sorted(c.experiments),
+                   "configuration_keys": sorted({key for _, key in c.bindings})} for c in cells],
     }
 
 

@@ -13,3 +13,5 @@ secrets.local.yaml
 .env.*
 # reviewer working files (imported copies live under results/)
 reviews/
+# static-site export (bench export-v2); committed in the site repository, not here
+export/

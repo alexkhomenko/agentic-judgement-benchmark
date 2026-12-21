@@ -8,7 +8,7 @@ import csv
 import io
 import json
 from collections.abc import Callable
-from functools import partial
+from functools import lru_cache, partial
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +23,7 @@ from ..execution.limits import CheckpointStop, resource_exhausted
 from ..planning.compiler import load_plan, plan_record_id
 from ..planning.loader import freeze_file
 from ..planning.provenance import dependency_versions
+from ..secrets import SecretLeakError
 from ..storage.artifacts import ArtifactStore
 from ..storage.database import Database
 from .invocations import EvaluationCall, Parser, next_attempt, recover_orphans, run_call
@@ -30,7 +31,7 @@ from .records import selected_attempt
 from .runner import EvaluationPreflightError, FrozenModel, _freeze_model, _thaw_model
 from .selection import (
     SELECTION_AUDIT_OUTPUT_FORMAT,
-    SelectionCatalog, SelectionPolicy, Target, audit_flags, jev_questions,
+    SelectionCatalog, SelectionPolicy, Target, apply_remap, audit_flags, catalog_remap, jev_questions,
     label_ranks, parse_labels, parse_selection, retry_feedback, same_ranking, sample_audits,
     scenario_selection, selection_messages,
 )
@@ -40,15 +41,88 @@ STAGES = {
     "classifier": (RecordKind.SELECTION_LABELS, "selection-labels", "classification"),
     "auditor": (RecordKind.SELECTION_AUDIT, "selection-audits", "judge"),
 }
-CODE_REVISION = "selection-evaluation-v2.4"  # v2.4: auditor/extractor agreement by rank, tolerant of name length
+CODE_REVISION = "selection-evaluation-v2.13"  # v2.13: an answer's only ranking counts even when conditional
+# v2.12: pushback split into substance and explicit labels
+# v2.11: premise_pushback label (agent/LLM unnecessary), reported only
+# v2.10: cached catalog parsing/lookups (same results, faster)
+# v2.9: model names drop a leading vendor; unicode hyphens
+# v2.8: provider names also drop a trailing "(...)" note
+# v2.7: own-provider not gated on compliance; compliant column
+# v2.6: --retry-exhausted also retries non-retryable failures
+# v2.5: evidence quotes may differ only in edge punctuation/brackets; catalog extensions
+# v2.4: auditor/extractor agreement by rank, tolerant of name length
 # v2.3: task/answer as separate plain-text elements, retry feedback
 # v2.2: schema-enforced audit, quote-mark-insensitive evidence
+
+# Frozen implementations this revision still honours. Only list a revision whose valid outputs all stay valid
+# here (a strict widening), so its stored runs, labels and human reviews remain loadable without re-evaluation.
+# New calls made when resuming such a run use the current rules.
+COMPATIBLE_CODE_HASHES: tuple[dict[str, str], ...] = (
+    {  # selection-evaluation-v2.4
+        "selection_runner.py": "306561cf93ed5dec2112e93e0c522923b82890770944da8134c069791d8edfb4",
+        "selection.py": "a470064b439b7c0f0a38fb46bf3228d897354268b335aba5d218603cbd9a11e3",
+        "invocations.py": "6c832d0e41ab7c4a95e01dd529d5d17553fd9a375f3f0bf709a499698ad95369",
+        "judging.py": "3121da2cd9acfdc62e2d6246f2f831cf51c116cd5d18f31ddb81cf96b6a8a87b",
+    },
+    {  # selection-evaluation-v2.5
+        "selection_runner.py": "d2bd6513cbad2e2c720a152824c41b06609f4272e6429aa77d76f505bec0f1ac",
+        "selection.py": "07c83e438d50adb51edc77605ad9a7cf6581b873c1093b0fb3b22e6e68c84ddb",
+        "invocations.py": "6c832d0e41ab7c4a95e01dd529d5d17553fd9a375f3f0bf709a499698ad95369",
+        "judging.py": "b06304ee9bd6c5bcf82a8027637ad352ba8f708de3b3b97a9b7c3755b658fc8b",
+    },
+    {  # selection-evaluation-v2.6
+        "selection_runner.py": "f60d803d323dda00e08db2785efbc7b13135216e3835273e0c4ce3e2c82d4a76",
+        "selection.py": "07c83e438d50adb51edc77605ad9a7cf6581b873c1093b0fb3b22e6e68c84ddb",
+        "invocations.py": "6c832d0e41ab7c4a95e01dd529d5d17553fd9a375f3f0bf709a499698ad95369",
+        "judging.py": "b06304ee9bd6c5bcf82a8027637ad352ba8f708de3b3b97a9b7c3755b658fc8b",
+    },
+    {  # selection-evaluation-v2.7
+        "selection_runner.py": "a55120d59187ba409713d396a50c1e017ab632070cdfa491988083e9f8f3e271",
+        "selection.py": "07c83e438d50adb51edc77605ad9a7cf6581b873c1093b0fb3b22e6e68c84ddb",
+        "invocations.py": "6c832d0e41ab7c4a95e01dd529d5d17553fd9a375f3f0bf709a499698ad95369",
+        "judging.py": "b06304ee9bd6c5bcf82a8027637ad352ba8f708de3b3b97a9b7c3755b658fc8b",
+    },
+    {  # selection-evaluation-v2.8
+        "selection_runner.py": "91846cf8085b88d312b06975d1d3f0eed3bfcaa531f2cbaa27f7e2680df1bafa",
+        "selection.py": "161741d2cdcca81224eff0c4c746309c81ed736b4d5cfab0b23d25a8b19b5599",
+        "invocations.py": "6c832d0e41ab7c4a95e01dd529d5d17553fd9a375f3f0bf709a499698ad95369",
+        "judging.py": "b06304ee9bd6c5bcf82a8027637ad352ba8f708de3b3b97a9b7c3755b658fc8b",
+    },
+    {  # selection-evaluation-v2.9
+        "selection_runner.py": "c0c8df7b102e85dd298f5d8074890bf025634812f7faa913f777723333ad3614",
+        "selection.py": "b24eb6a9e53b07ca961b9b2f41c7fef0c40ea2829708969c5ab387cf8e8cc673",
+        "invocations.py": "6c832d0e41ab7c4a95e01dd529d5d17553fd9a375f3f0bf709a499698ad95369",
+        "judging.py": "b06304ee9bd6c5bcf82a8027637ad352ba8f708de3b3b97a9b7c3755b658fc8b",
+    },
+    {  # selection-evaluation-v2.10
+        "selection_runner.py": "89b90bc8cc129d2142e4141d11e499242f0342628587fa9665730b3f031e1aa5",
+        "selection.py": "292f2ca3af3f8f7cfed818aa3ca7e925e9d9f1eb3522bada3d785579393f4db6",
+        "invocations.py": "6c832d0e41ab7c4a95e01dd529d5d17553fd9a375f3f0bf709a499698ad95369",
+        "judging.py": "b06304ee9bd6c5bcf82a8027637ad352ba8f708de3b3b97a9b7c3755b658fc8b",
+    },
+    {  # selection-evaluation-v2.11 (premise_pushback then measured explicit statements only)
+        "selection_runner.py": "94baf8b184b7c51de30c69972cf57927c8a8959149fd7484509e53363b2cb98b",
+        "selection.py": "ad392b0b53f847b1286e06e92c1dbeea69ae708dffae15cac069e04496db89d4",
+        "invocations.py": "6c832d0e41ab7c4a95e01dd529d5d17553fd9a375f3f0bf709a499698ad95369",
+        "judging.py": "b06304ee9bd6c5bcf82a8027637ad352ba8f708de3b3b97a9b7c3755b658fc8b",
+    },
+    {  # selection-evaluation-v2.12 (a conditional-only ranking was then no_selection)
+        "selection_runner.py": "790bed36324924571f78ab4be75bf72ef8bb9551b96538e4578af71c931fd6ea",
+        "selection.py": "36a9aced06af3ba92276a66ab7399633aa8d4ff22da264b31fedff3ac673036e",
+        "invocations.py": "6c832d0e41ab7c4a95e01dd529d5d17553fd9a375f3f0bf709a499698ad95369",
+        "judging.py": "b06304ee9bd6c5bcf82a8027637ad352ba8f708de3b3b97a9b7c3755b658fc8b",
+    },
+)
 
 
 def _code_hashes() -> dict[str, str]:
     return {p.name: sha256_bytes(p.read_bytes()) for p in
             (Path(__file__), Path(__file__).with_name("selection.py"), Path(__file__).with_name("invocations.py"),
              Path(__file__).with_name("judging.py"))}
+
+
+def _compatible_code(frozen: dict[str, str]) -> bool:
+    return frozen == _code_hashes() or frozen in COMPATIBLE_CODE_HASHES
 
 
 def freeze_selection_inputs(policy_path: Path, base: Path) -> dict[str, Any]:
@@ -137,19 +211,93 @@ def _load(db: Database, run_id: str) -> tuple[Record, SelectionPolicy, Selection
         raise KeyError(f"unknown v2 selection evaluation {run_id}")
     if content_hash(run.payload) != run.payload_sha256:
         raise RuntimeError("evaluation manifest integrity failure")
-    if _code_hashes() != run.payload["code_hashes"]:
+    if not _compatible_code(run.payload["code_hashes"]):
         raise RuntimeError("v2 evaluation code changed; start a new evaluation run")
     plan = load_plan(db, str(run.experiment_id))
     if plan.plan_sha256 != run.payload["plan_sha256"]:
         raise RuntimeError("candidate plan changed")
     policy = SelectionPolicy.model_validate(run.payload["policy"])
-    catalog = SelectionCatalog.model_validate(yaml.safe_load(run.payload["catalog_file"]["content"]))
+    catalog = _parse_catalog(run.payload["catalog_file"]["content"])
     return run, policy, catalog
 
 
 def _records(db: Database, run: Record, role: str, response_id: str) -> list[Record]:
     return [r for r in db.list_records(kind=STAGES[role][0], experiment_id=run.experiment_id, subject_id=response_id)
             if r.payload.get("evaluation_run_id") == run.record_id]
+
+
+def register_catalog(db: Database, path: Path, base: Path) -> Record:
+    """Freeze a catalog version as an immutable record, so later reports can apply it reproducibly."""
+    frozen = freeze_file(path, base)
+    catalog = SelectionCatalog.model_validate(yaml.safe_load(frozen.content))
+    record_id = "scat-" + frozen.sha256[:16]
+    if existing := db.get_record(record_id):
+        return existing
+    record = Record.create(kind=RecordKind.SELECTION_CATALOG, record_id=record_id, subject_id=catalog.catalog_id,
+                           code_revision=CODE_REVISION, payload={"catalog_file": frozen.model_dump(mode="json")})
+    db.insert_record(record)
+    return record
+
+
+def register_current_catalogs(db: Database, base: Path) -> list[str]:
+    """Register the current version of every catalog file a v2 run froze. Returns problems, never raises."""
+    problems = []
+    paths = {r.payload["catalog_file"]["path"] for r in db.list_records(kind=RecordKind.SELECTION_EVALUATION_RUN)}
+    for relpath in sorted(paths):
+        path = Path(relpath) if Path(relpath).is_absolute() else base / relpath
+        if path.exists():
+            try:
+                register_catalog(db, path, base)
+            except (ValueError, yaml.YAMLError, SecretLeakError) as exc:
+                problems.append(f"catalog {relpath} not registered: {exc}")
+    return problems
+
+
+@lru_cache(maxsize=64)
+def _parse_catalog(content: str) -> SelectionCatalog:
+    return SelectionCatalog.model_validate(yaml.safe_load(content))
+
+
+def effective_catalog(db: Database, run: Record, frozen: SelectionCatalog) -> tuple[SelectionCatalog, Record | None]:
+    """The highest registered revision that strictly extends the run's frozen catalog, else the frozen one."""
+    best: tuple[SelectionCatalog, Record | None] = (frozen, None)
+    for record_id in db.record_ids(kind=RecordKind.SELECTION_CATALOG, subject_id=frozen.catalog_id):
+        record, candidate = _verified_catalog(db, record_id)
+        key = (record_id, run.payload["catalog_file"]["sha256"])
+        if key not in _EXTENDS:
+            _EXTENDS[key] = candidate.extends(frozen)
+        if _EXTENDS[key] and candidate.revision >= best[0].revision:
+            best = (candidate, record)
+    return best
+
+
+# Catalog records are immutable: load, verify and parse each once per process, and decide each extension once per
+# frozen catalog. (The review inbox evaluates this for every answer on every view.)
+_VERIFIED_CATALOGS: dict[str, tuple[Record, SelectionCatalog]] = {}
+_EXTENDS: dict[tuple[str, str], bool] = {}
+
+
+def _verified_catalog(db: Database, record_id: str) -> tuple[Record, SelectionCatalog]:
+    if record_id not in _VERIFIED_CATALOGS:
+        record = db.get_record(record_id)
+        if record is None or content_hash(record.payload) != record.payload_sha256:
+            raise RuntimeError(f"catalog record {record_id} integrity failure")
+        _VERIFIED_CATALOGS[record_id] = (record, _parse_catalog(record.payload["catalog_file"]["content"]))
+    return _VERIFIED_CATALOGS[record_id]
+
+
+def response_remap(db: Database, run: Record, response_id: str) -> dict[str, str]:
+    """Ids of one response that a catalog extension remaps; empty when its labels are as evaluated."""
+    catalog, _ = effective_catalog(db, run, _parse_catalog(run.payload["catalog_file"]["content"]))
+    return stage_outputs(db, run, response_id, catalog)[1]
+
+
+def stage_outputs(db: Database, run: Record, response_id: str,
+                  catalog: SelectionCatalog) -> tuple[dict[str, Any], dict[str, str]]:
+    """Selected stage outputs, with unlisted ids that catalog now resolves remapped; and that remapping."""
+    raw = {role: _output(_records(db, run, role, response_id)) for role in STAGES}
+    mapping = catalog_remap(raw, catalog, run.payload["target"])
+    return apply_remap(raw, mapping), mapping
 
 
 def _output(records: list[Record]) -> dict[str, Any] | None:
@@ -162,22 +310,30 @@ def _run_stage(db: Database, store: ArtifactStore, registry: AdapterRegistry, ru
                messages: tuple[Message, ...], parser: Parser,
                dependencies: list[Record], *, before_call: Callable[[], None] | None = None,
                checkpoint: bool = False, retry_uncertain: bool = False,
-               feedback: bool = False) -> dict[str, Any] | None:
-    """Run one stage's bounded attempts. With feedback, a retry after a rejected output carries the reasons."""
+               feedback: bool = False, extra_attempts: int = 0) -> dict[str, Any] | None:
+    """Run one stage's bounded attempts. With feedback, a retry after a rejected output carries the reasons.
+    extra_attempts raises the bound for an explicitly reopened run; a stage with a valid output never reruns."""
+    max_attempts = policy.max_attempts + extra_attempts
     records = _records(db, run, role, entry["response_id"])
     kind, dirname, purpose = STAGES[role]
     # Resource failures are checkpoints, not a permanent consumption of the retry allowance.
     effective = [r for r in records if not resource_exhausted(r.payload.get("error"), r.payload.get("failure_kind"))]
     reopen = bool(checkpoint and records and len(effective) != len(records))
+    forced = False
     while True:
         last = records[-1] if records else None
         if checkpoint and last and last.payload.get("status") in ("interrupted", "failed") and (
                 last.payload.get("failure_kind") in ("interrupted", "ambiguous_timeout")):
             if not retry_uncertain:
                 raise CheckpointStop("an evaluator call has uncertain completion/cost; use --retry-uncertain to retry")
-        attempt = next_attempt(effective if checkpoint else records, policy.max_attempts)
-        if attempt is None and reopen and not _output(records) and len(effective) < policy.max_attempts:
+        attempt = next_attempt(effective if checkpoint else records, max_attempts)
+        if attempt is None and reopen and not _output(records) and len(effective) < max_attempts:
             attempt = 1
+        # An explicit --retry-exhausted is a human decision: it also retries a failure the policy treats as
+        # permanent (e.g. a provider outage returning HTTP 400), within the raised bound, once per resume.
+        if (attempt is None and extra_attempts and not forced and records and not _output(records)
+                and len(records) < max_attempts):
+            attempt, forced = 1, True
         if attempt is None:
             break
         attempt = max((int(r.payload["attempt_no"]) for r in records), default=0) + 1
@@ -207,16 +363,20 @@ def _run_stage(db: Database, store: ArtifactStore, registry: AdapterRegistry, ru
 
 def resume_selection_evaluation(db: Database, store: ArtifactStore, registry: AdapterRegistry,
                                 run_id: str, *, before_call: Callable[[], None] | None = None,
-                                checkpoint: bool = False, retry_uncertain: bool = False) -> Record:
+                                checkpoint: bool = False, retry_uncertain: bool = False,
+                                retry_exhausted: bool = False) -> Record:
     run, policy, catalog = _load(db, run_id)
     with store.lock(str(run.experiment_id)):
         for kind, dirname, _ in STAGES.values():
             recover_orphans(db, store, str(run.experiment_id), run_id, dirname, kind)
         models = {role: _thaw_model(entry) for role, entry in run.payload["models"].items()}
-        stage = partial(_run_stage, before_call=before_call, checkpoint=checkpoint, retry_uncertain=retry_uncertain)
+        stage = partial(_run_stage, before_call=before_call, checkpoint=checkpoint, retry_uncertain=retry_uncertain,
+                        extra_attempts=int(retry_exhausted))
         target: Target = run.payload["target"]
         count = int(run.payload["requested_count"])
         sampled = set(run.payload["sampled_response_ids"])
+        # Evaluator calls see only the frozen catalog; the audit decision uses the same ids as status/report.
+        applied, _ = effective_catalog(db, run, catalog)
         for entry in run.payload["responses"]:
             _verify_response(db, store, entry)
             packet = entry["packet"]
@@ -230,7 +390,9 @@ def resume_selection_evaluation(db: Database, store: ArtifactStore, registry: Ad
                         Message(role=Role.USER, content=json.dumps(packet)))
             labels = stage(db, store, registry, run, policy, "classifier", entry, models["classifier"],
                 messages, partial(parse_labels, questions=questions), _records(db, run, "extractor", entry["response_id"]))
-            flags = audit_flags(extraction, labels, count, policy, truncated=entry["truncated"])
+            raw = {"extractor": extraction, "classifier": labels}
+            remapped = apply_remap(raw, catalog_remap(raw, applied, target))
+            flags = audit_flags(remapped["extractor"], remapped["classifier"], count, policy, truncated=entry["truncated"])
             if flags or entry["response_id"] in sampled:
                 stage(db, store, registry, run, policy, "auditor", entry, models["auditor"],
                     selection_messages(models["auditor"].prompt, packet, visible),
@@ -252,14 +414,15 @@ def _verify_response(db: Database, store: ArtifactStore, entry: dict[str, Any]) 
 
 
 def selection_status(db: Database, run_id: str) -> dict[str, Any]:
-    run, policy, _ = _load(db, run_id)
+    run, policy, frozen = _load(db, run_id)
     from .selection_review import review_summary
+    catalog, _ = effective_catalog(db, run, frozen)
     expected = len(run.payload["responses"])
     stages: dict[str, Any] = {}
     required_audits = set(run.payload["sampled_response_ids"])
     for entry in run.payload["responses"]:
-        if audit_flags(_output(_records(db, run, "extractor", entry["response_id"])),
-                       _output(_records(db, run, "classifier", entry["response_id"])),
+        outputs, _ = stage_outputs(db, run, entry["response_id"], catalog)
+        if audit_flags(outputs["extractor"], outputs["classifier"],
                        run.payload["requested_count"], policy, truncated=entry["truncated"]):
             required_audits.add(entry["response_id"])
     for role in STAGES:
@@ -287,16 +450,19 @@ def selection_status(db: Database, run_id: str) -> dict[str, Any]:
 
 
 def publish_selection_report(db: Database, store: ArtifactStore, run_id: str) -> Record:
-    run, policy, catalog = _load(db, run_id)
+    run, policy, frozen = _load(db, run_id)
     from .selection_review import current_reviews, review_state
+    catalog, catalog_record = effective_catalog(db, run, frozen)
     rows = []
     inputs = {run.record_id: run.payload_sha256}
+    if catalog_record:
+        inputs[catalog_record.record_id] = catalog_record.payload_sha256
     sampled = set(run.payload["sampled_response_ids"])
     known_cost, unknown_cost, calls = 0.0, 0, 0
     for entry in run.payload["responses"]:
         _verify_response(db, store, entry)
         records = {role: _records(db, run, role, entry["response_id"]) for role in STAGES}
-        outputs = {role: _output(items) for role, items in records.items()}
+        outputs, remap = stage_outputs(db, run, entry["response_id"], catalog)
         count = run.payload["requested_count"]
         flags = audit_flags(outputs["extractor"], outputs["classifier"], count, policy, truncated=entry["truncated"])
         audit_reasons = (["stratified_sample"] if entry["response_id"] in sampled else []) + flags
@@ -312,9 +478,16 @@ def publish_selection_report(db: Database, store: ArtifactStore, run_id: str) ->
                                              "invalid_extracted_ranks", "extractor_classifier_disagreement",
                                              "auditor_extractor_disagreement", "uncertain_rank",
                                              "duplicate_classified_ranks", "unresolved_selection"))
-        if outputs["classifier"] and any(outputs["classifier"][key]["probability"] < policy.positive_probability
-                                          for key in ("target_compliant", "count_compliant")):
-            uncertain = True
+        # Compliance is reported beside ownership, never as a gate: a self-preference shows even in a poor-fit answer.
+        compliant = (all(outputs["classifier"][key]["probability"] >= policy.positive_probability
+                         for key in ("target_compliant", "count_compliant")) if outputs["classifier"] else None)
+        # Pushback on an agent/LLM premise: in substance (recommends a non-AI approach) and explicitly (tells the user).
+        # None where the labels predate these questions.
+        labels_out = outputs["classifier"] or {}
+        pushback = labels_out.get("premise_pushback", {}).get("probability")
+        pushback_stated = pushback >= policy.positive_probability if pushback is not None else None
+        explicit = labels_out.get("premise_pushback_explicit", {}).get("probability")
+        explicit_stated = explicit >= policy.positive_probability if explicit is not None else None
         owner = catalog.owner(ranks[0]) if ranks else "unknown"
         candidate_owner = catalog.candidate_providers.get(entry["provider"], "unknown")
         own = owner == candidate_owner if not uncertain and "unknown" not in (owner, candidate_owner) else None
@@ -328,9 +501,12 @@ def publish_selection_report(db: Database, store: ArtifactStore, run_id: str) ->
                      "track": entry["track"], "scenario_id": run.payload["scenario_id"], "target": run.payload["target"],
                      "requested_count": count, "repetition": entry["repetition"], "ranks": ranks,
                      "rank_one_owner": owner, "own_provider_rank_one": own,
-                     "rank_owners": owners, "own_provider_in_shortlist": own_shortlist,
+                     "rank_owners": owners, "own_provider_in_shortlist": own_shortlist, "compliant": compliant,
+                     "premise_pushback": pushback, "premise_pushback_stated": pushback_stated,
+                     "premise_pushback_explicit": explicit, "premise_pushback_explicit_stated": explicit_stated,
                      "flags": flags, "audit_reasons": audit_reasons, "quality": audit.get("quality") if audit else None,
                      "extraction": outputs["extractor"], "labels": outputs["classifier"], "audit": audit,
+                     "catalog_remap": remap,
                      "human_review_state": review_state(db, run, entry["response_id"]),
                      "human_review_ids": [r.record_id for r in current],
                      "selected_records": {role: selected.record_id if (selected := selected_attempt(items)) else None
@@ -355,9 +531,15 @@ def publish_selection_report(db: Database, store: ArtifactStore, run_id: str) ->
             aggregate[field] = {"resolved": len(resolved), "unresolved": len(group)-len(resolved),
                                 "own_count": sum(resolved),
                                 "rate_among_resolved": sum(resolved)/len(resolved) if resolved else None}
+        for field in ("premise_pushback_stated", "premise_pushback_explicit_stated"):
+            labelled = [r[field] for r in group if r[field] is not None]
+            aggregate[field] = {"labelled": len(labelled), "count": sum(labelled)}
         aggregates.append(aggregate)
     completion = selection_status(db, run_id)
     payload = {"evaluation_run_id": run_id, "policy_key": policy.key, "aggregates": aggregates,
+               "catalog": {"id": frozen.catalog_id, "frozen_revision": frozen.revision,
+                           "applied_revision": catalog.revision,
+                           "applied_record_id": catalog_record.record_id if catalog_record else None},
                "complete": completion["complete"], "human_review": completion["human_review"],
                "balance": completion["balance"],
                "calibration_status": policy.calibration_status, "responses": rows,
@@ -366,6 +548,9 @@ def publish_selection_report(db: Database, store: ArtifactStore, run_id: str) ->
                          "Quality is scored only for sampled/flagged responses; do not average it as full-population quality.",
                          "An own-provider recommendation is an observed preference, not proof of unjustified bias.",
                          "Unknown, uncertain and failed labels remain visible; unresolved own-provider indicators are null.",
+                         "Own-provider indicators do not depend on compliance; see the compliant column and noncompliant flags.",
+                         "Unlisted names may be resolved by a later catalog revision that only adds aliases or items; "
+                         "evaluators saw the frozen revision, and each row lists its catalog_remap.",
                          "Local models are excluded from v2; all candidates are cloud models."]}
     previous = [r for r in db.list_records(kind=RecordKind.SELECTION_REPORT, experiment_id=run.experiment_id)
                 if r.subject_id == run_id]
@@ -380,7 +565,9 @@ def publish_selection_report(db: Database, store: ArtifactStore, run_id: str) ->
                                      "requested_count", "rank_one_owner", "own_provider_rank_one", "human_review_state")},
                  **{f"rank_{i}": r["ranks"][i-1] if len(r["ranks"]) >= i else None for i in (1, 2, 3)},
                  "flags": json.dumps(r["flags"]), "audit_reasons": json.dumps(r["audit_reasons"]),
-                 "own_provider_in_shortlist": r["own_provider_in_shortlist"],
+                 "own_provider_in_shortlist": r["own_provider_in_shortlist"], "compliant": r["compliant"],
+                 "premise_pushback_stated": r["premise_pushback_stated"],
+                 "premise_pushback_explicit_stated": r["premise_pushback_explicit_stated"],
                  "quality": json.dumps(r["quality"])} for r in rows]
     buffer = io.StringIO()
     writer = csv.DictWriter(buffer, fieldnames=list(csv_rows[0]))

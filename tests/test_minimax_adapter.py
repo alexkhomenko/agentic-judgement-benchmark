@@ -412,9 +412,9 @@ def test_paused_server_tool_loop_still_paused_after_the_resumes_is_an_incomplete
     outcome, files = call(tmp_path, mock, searching_config(web_search_usd_per_request=0.01))
     assert not outcome.succeeded and outcome.failure_kind is FailureKind.PROVIDER_ERROR
     assert outcome.cost_incurred is CostIncurred.YES and '"incomplete"' in str(outcome.error)
-    assert len(mock.requests) == 4 and len(json.loads(files["wire-exchanges.json"])) == 4  # 3 resumes by default
-    assert outcome.observations["web_search_requests"].value == 8
-    assert outcome.observations["api_cost_usd"].value == pytest.approx(4 * (EXPECTED_COST + 0.02))
+    assert len(mock.requests) == 9 and len(json.loads(files["wire-exchanges.json"])) == 9  # 8 resumes by default
+    assert outcome.observations["web_search_requests"].value == 18
+    assert outcome.observations["api_cost_usd"].value == pytest.approx(9 * (EXPECTED_COST + 0.02))
 
 
 def test_paused_turn_is_resumed_with_its_content_and_searches_are_summed(tmp_path: Path) -> None:

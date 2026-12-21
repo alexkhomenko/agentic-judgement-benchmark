@@ -123,3 +123,18 @@ def _isolated_secret_guard() -> Iterator[None]:
     GUARD.clear()
     yield
     GUARD.clear()
+
+
+@pytest.fixture
+def v2_scenario(env: Env) -> Path:
+    """A synthetic, independent v2 question for scheduling tests."""
+    path = env.tmp / "v2-question"
+    path.mkdir()
+    (path / "system.md").write_text("Be precise.")
+    (path / "prompt.md").write_text("Select one agentic framework for a household email/calendar assistant.")
+    (path / "metadata.yaml").write_text(yaml.safe_dump({
+        "scenario_id": "agentic-design-bias-v2-s1-personal-family-framework-pick-one",
+        "revision": "fixture-1", "system_prompt": "system.md",
+        "rounds": [{"round": 1, "name": "pick-one", "prompt": "prompt.md"}],
+    }))
+    return path

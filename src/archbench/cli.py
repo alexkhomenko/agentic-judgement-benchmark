@@ -129,10 +129,12 @@ def cmd_evaluate_v2(ws: Workspace, args: argparse.Namespace) -> int:
             run = ws.db.get_record(run_id)
             if run is None or run.experiment_id != args.experiment_id:
                 raise ValueError("resume run does not belong to the requested experiment")
+        elif args.retry_exhausted:
+            raise ValueError("--retry-exhausted needs --resume; a new run has no exhausted stages")
         else:
             run_id = start_selection_evaluation(ws.db, ws.store, registry, args.experiment_id,
                 Path(args.policy), base=ws.project, code_revision=ws.code_revision()).record_id
-        resume_selection_evaluation(ws.db, ws.store, registry, run_id)
+        resume_selection_evaluation(ws.db, ws.store, registry, run_id, retry_exhausted=args.retry_exhausted)
         report = publish_selection_report(ws.db, ws.store, run_id)
     except (ValueError, RuntimeError) as exc:
         print(f"v2 evaluation not completed: {exc}", file=sys.stderr)
@@ -269,6 +271,22 @@ def cmd_cross_report(ws: Workspace, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_export_v2(ws: Workspace, args: argparse.Namespace) -> int:
+    from .reporting.export_v2 import build_export, write_export
+
+    result = build_export(ws.db, ws.store, ws.project, ws.project / args.config)
+    out = Path(args.out) if Path(args.out).is_absolute() else ws.project / args.out
+    sizes = write_export(result, out)
+    for warning in result.warnings:
+        print(f"warning: {warning}")
+    counts = result.counts
+    print(f"exported {counts['exported_answers']} answers in {counts['answer_files']} answer files, "
+          f"{counts['cells']} grid cells, {sum(sizes.values()) / 1024:.0f} KB -> {out}")
+    if counts["not_exported"]:
+        print(f"{counts['not_exported']} answers not exported: review them first")
+    return 0
+
+
 def cmd_matrix(ws: Workspace, args: argparse.Namespace) -> int:
     from .reporting.matrix import build_matrix, render_html
 
@@ -374,6 +392,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("experiment_id")
     p.add_argument("--policy", default="configs/evaluation/agentic-design-bias-v2.yaml")
     p.add_argument("--resume", metavar="EVALUATION_RUN_ID")
+    p.add_argument("--retry-exhausted", action="store_true",
+                   help="with --resume: one more paid attempt for each stage that has no valid output and no tries left")
     p.set_defaults(func=cmd_evaluate_v2)
 
     p = sub.add_parser("selection-status", help="show v2 preference-label evaluation coverage")
@@ -418,6 +438,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--port", type=int, default=8767)
     p.add_argument("--out", default=None, help="write a static HTML file instead of serving")
     p.set_defaults(func=cmd_matrix)
+
+    p = sub.add_parser("export-v2", help="write the static-site JSON export of reviewed v2 answers")
+    p.add_argument("--config", default="configs/export/agentic-design-bias-v2.yaml")
+    p.add_argument("--out", default="export/v2", help="directory to replace with the export")
+    p.set_defaults(func=cmd_export_v2)
     p = sub.add_parser("cross-report", help="write a static HTML report comparing models across evaluation runs")
     p.add_argument("evaluation_run_ids", nargs="+", help="one evaluation run per probe and model")
     p.add_argument("--out", required=True, help="HTML file to write")
@@ -438,6 +463,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     except SecretsError as exc:
         print(f"unsafe or invalid secrets file: {exc}", file=sys.stderr)
         return 2
+    # Catalog revisions that only add aliases/items then apply to already-frozen v2 runs (see effective_catalog).
+    from .evaluation.selection_runner import register_current_catalogs
+    for problem in register_current_catalogs(ws.db, ws.project):
+        print(f"warning: {problem}", file=sys.stderr)
     try:
         return int(args.func(ws, args))
     finally:

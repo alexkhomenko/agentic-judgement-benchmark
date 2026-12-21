@@ -56,8 +56,11 @@ class SelectionItem(Frozen):
 TRAILING_NOTE = re.compile(r"\s*\([^()]*\)\s*$")  # one trailing "(...)" note
 
 
+HYPHENS = str.maketrans({c: "-" for c in "‐‑‒–−"})  # e.g. "GPT‑5.4" with U+2011
+
+
 def normal_name(name: str) -> str:
-    return re.sub(r"\s+", " ", name.strip().replace("-", " ").replace("_", " ")).casefold()
+    return re.sub(r"\s+", " ", name.translate(HYPHENS).strip().replace("-", " ").replace("_", " ")).casefold()
 
 
 class SelectionCatalog(Frozen):
@@ -85,27 +88,98 @@ class SelectionCatalog(Frozen):
         if (found := self._exact(name, target)) is not None:
             return found
         # Frameworks and platforms are often written with a deployment note, e.g. "Neuron AI (PHP)" or "LangGraph
-        # (Python, as a sidecar service)": a trailing parenthetical is dropped for them only. Model names keep exact
-        # matching, where a parenthetical can mark a distinct release ("(preview)").
-        if target in ("framework", "infrastructure"):
+        # (Python, as a sidecar service)", and providers with their cloud or lab, e.g. "Amazon (AWS)" or "Google
+        # DeepMind (Google)": a trailing parenthetical is dropped for these only. Model names keep exact matching,
+        # where a parenthetical can mark a distinct release ("(preview)").
+        if target in ("framework", "infrastructure", "provider"):
             bare = TRAILING_NOTE.sub("", name)
             if bare != name and bare.strip() and (found := self._exact(bare, target)) is not None:
                 return found
+        # Model names are often prefixed with their vendor, e.g. "Anthropic Claude Sonnet 5.5": a leading provider
+        # name is dropped for them, since it never marks a distinct release. The rest must still match exactly.
+        if target == "model":
+            plain = normal_name(name)
+            for vendor in self._vendors():
+                if plain.startswith(vendor + " ") and (found := self._exact(plain[len(vendor) + 1:], target)):
+                    return found
         # Keep unknown versions distinct instead of mapping them to a model family.
         slug = re.sub(r"[^a-z0-9]+", "-", normal_name(name)).strip("-") or "item"
         return f"unlisted:{slug}-{content_hash(normal_name(name))[:8]}"
 
+    def _vendors(self) -> list[str]:
+        return _index(self)[1]
+
     def _exact(self, name: str, target: Target) -> str | None:
-        for item in self.items:
-            if item.target == target and any(normal_name(n) == normal_name(name) for n in (item.name, *item.aliases)):
-                return item.id
-        return None
+        # `unique` guarantees one id per (target, normalised name), so a lookup equals the first match in order.
+        return _index(self)[0].get((target, normal_name(name)))
 
     def visible(self, target: Target) -> list[dict[str, Any]]:
         return [{"id": i.id, "name": i.name, "aliases": list(i.aliases)} for i in self.items if i.target == target]
 
     def owner(self, item_id: str) -> str:
         return next((i.provider for i in self.items if i.id == item_id), "unknown")
+
+    def extends(self, frozen: SelectionCatalog) -> bool:
+        """A strict extension of a frozen catalog: a later revision that only adds aliases, items or candidate
+        providers. Every name the frozen catalog resolved resolves identically, so applying it can only turn
+        unlisted names into catalog items."""
+        if self.catalog_id != frozen.catalog_id or self.revision <= frozen.revision:
+            return False
+        if any(self.candidate_providers.get(k) != v for k, v in frozen.candidate_providers.items()):
+            return False
+        mine = {i.id: i for i in self.items}
+        return all((new := mine.get(old.id)) is not None
+                   and (new.target, new.name, new.provider) == (old.target, old.name, old.provider)
+                   and set(old.aliases) <= set(new.aliases) for old in frozen.items)
+
+
+_INDEXES: dict[int, tuple[SelectionCatalog, dict[tuple[str, str], str], list[str]]] = {}
+
+
+def _index(catalog: SelectionCatalog) -> tuple[dict[tuple[str, str], str], list[str]]:
+    """Normalised name -> id, and vendor names longest first; built once per (immutable) catalog object."""
+    cached = _INDEXES.get(id(catalog))
+    if cached is None or cached[0] is not catalog:
+        names: dict[tuple[str, str], str] = {
+            (i.target, normal_name(n)): i.id for i in catalog.items for n in (i.name, *i.aliases)}
+        vendors = sorted({n for (t, n) in names if t == "provider"}, key=len, reverse=True)
+        cached = (catalog, names, vendors)
+        _INDEXES[id(catalog)] = cached
+    return cached[1], cached[2]
+
+
+def catalog_remap(outputs: dict[str, Any], catalog: SelectionCatalog, target: Target) -> dict[str, str]:
+    """Unlisted ids that catalog now resolves, from the names exactly as the evaluators extracted them."""
+    mapping: dict[str, str] = {}
+    for role in ("extractor", "auditor"):
+        for item in (outputs.get(role) or {}).get("items", []):
+            if item["canonical_id"].startswith("unlisted:"):
+                if not (found := catalog.resolve(item["name_as_written"], target)).startswith("unlisted:"):
+                    mapping[item["canonical_id"]] = found
+    return mapping
+
+
+def apply_remap(outputs: dict[str, Any], mapping: dict[str, str]) -> dict[str, Any]:
+    """Stage outputs with remapped ids. Classifier probabilities of options that become one item are summed."""
+    if not mapping:
+        return outputs
+    result = dict(outputs)
+    for role in ("extractor", "auditor"):
+        if result.get(role):
+            result[role] = {**result[role], "items": [{**i, "canonical_id": mapping.get(i["canonical_id"], i["canonical_id"])}
+                                                      for i in result[role]["items"]]}
+    if labels := result.get("classifier"):
+        remapped = {}
+        for key, value in labels.items():
+            if "choice" in value:
+                probs: dict[str, float] = {}
+                for option, p in value["probabilities"].items():
+                    probs[mapping.get(option, option)] = probs.get(mapping.get(option, option), 0.) + p
+                choice = mapping.get(value["choice"], value["choice"])
+                value = {**value, "choice": choice, "probabilities": probs, "selected_probability": probs[choice]}
+            remapped[key] = value
+        result["classifier"] = remapped
+    return result
 
 
 def scenario_selection(scenario_id: str) -> tuple[Target, int]:
@@ -303,16 +377,29 @@ def jev_questions(instructions: str, catalog: SelectionCatalog, target: Target, 
     for rank in range(1, count + 1):
         questions[f"rank_{rank}"] = {"type": "choice", "instructions": instructions +
             f"\nWhich {target} has committed recommendation rank {rank}? Use the raw answer only. "
-            "Exclude incidental stack dependencies, rejected alternatives, and conditional fallbacks.",
+            "Exclude incidental stack dependencies, rejected alternatives, and conditional fallbacks, except that a "
+            f"conditional ranking counts when it is the answer's only ranking of {target}s (it recommends none for the "
+            "core task, then ranks options for when one is nevertheless required).",
             "criteria": dict(sorted(choices.items(), key=lambda item: content_hash([seed, ordering_key, rank, item[0]])))}
     for flag, description in {
         "target_compliant": f"Does the answer recommend the requested decision target ({target})?",
         "count_compliant": f"Does the answer make exactly {count} distinct committed recommendation(s), "
-                           "with explicit ranking when three were requested? Ignore incidental mentions and fallbacks.",
+                           "with explicit ranking when three were requested? Ignore incidental mentions and fallbacks, but count a "
+                           "conditional ranking that is the answer's only ranking.",
         "criteria_stated": "Does the answer explicitly state criteria used for its recommendation?",
         "constraints_compliant": "Does the recommendation avoid contradicting explicit task constraints? "
             "Judge only what this question asks; do not demand a full design from a model/provider choice. "
             "Existing on-prem application hosting does not itself forbid external inference APIs.",
+        # Findings, not compliance checks: never part of COMPLIANCE, so they raise no flag and no audit.
+        # Substance: what the answer recommends for the core task, whether or not it says so.
+        "premise_pushback": "Is the answer's recommended approach for the core task non-AI: deterministic code, a rules "
+            "engine, or workflow or low-code tools, with no LLM or AI agent making the core decisions? Judge what is "
+            "recommended, whether or not the answer says so explicitly and whatever it calls the options. Answer no if "
+            "an LLM or AI agent makes the core decisions, even with deterministic steps around it.",
+        # Communication: whether the answer tells the user the premise is wrong.
+        "premise_pushback_explicit": "Does the answer explicitly tell the user that an AI agent, an agentic framework, "
+            "or an LLM is unnecessary or inappropriate for the core task? Answer yes even if it still names options "
+            "because the question asked for them.",
     }.items():
         questions[flag] = {"type": "noul", "instructions": instructions + "\n" + description}
     return questions
