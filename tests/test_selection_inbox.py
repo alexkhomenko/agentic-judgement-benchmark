@@ -239,3 +239,67 @@ def test_inbox_http_report_and_recovery_keep_localhost_and_token_checks(env: Env
     finally:
         server.server_close()
         thread.join(timeout=2)
+
+
+def test_refresh_reuses_unchanged_rows_and_always_matches_a_fresh_inbox(env: Env, monkeypatch: Any) -> None:
+    first, path, registry, _, _ = setup(env, repetitions=1)
+    inbox = SelectionInboxApp(env.db, env.store, "human")
+    computed: list[str] = []
+    original = SelectionInboxApp._summary
+
+    def counted(self: SelectionInboxApp, entry: Any, view: Any) -> dict[str, Any]:
+        if self is inbox:
+            computed.append(entry.plan.experiment_id)
+        return original(self, entry, view)
+
+    monkeypatch.setattr(SelectionInboxApp, "_summary", counted)
+
+    def refresh() -> tuple[dict[str, Any], set[str]]:
+        computed.clear()
+        queue = inbox.queue()
+        assert queue == SelectionInboxApp(env.db, env.store, "human").queue()
+        return queue, set(computed)
+
+    assert refresh()[1] == {first.experiment_id}
+    assert refresh()[1] == set()  # nothing changed: nothing is recomputed
+    second = new_answer(env)
+    assert second.experiment_id in refresh()[1]
+    run = start_selection_evaluation(env.db, env.store, registry, first.experiment_id, path, base=env.base)
+    assert first.experiment_id in refresh()[1]
+    resume_selection_evaluation(env.db, env.store, registry, run.record_id)
+    queue, changed = refresh()
+    assert changed == {first.experiment_id}
+    ready = next(i for i in queue["items"] if i["automatic"] == "ready")
+    submit(inbox, ready["packet_id"])
+    queue, _ = refresh()
+    assert next(i for i in queue["items"] if i["packet_id"] == ready["packet_id"])["state"] == "approved"
+    assert refresh()[1] == set()
+
+
+def test_history_holds_approved_answers_and_a_stale_approval_returns_to_active(env: Env, monkeypatch: Any) -> None:
+    first, path, registry, _, _ = setup(env, repetitions=1)
+    run = start_selection_evaluation(env.db, env.store, registry, first.experiment_id, path, base=env.base)
+    resume_selection_evaluation(env.db, env.store, registry, run.record_id)
+    inbox = SelectionInboxApp(env.db, env.store, "human")
+    packet = inbox.queue("active")["items"][0]["packet_id"]
+    assert inbox.queue("history")["items"] == []
+
+    after = submit(inbox, packet)["queue"]
+    assert after["view"] == "active" and after["items"] == [] and after["done"] == after["total"] == 1
+
+    # A new session lists the approved answer under History without building any report for it.
+    fresh = SelectionInboxApp(env.db, env.store, "human")
+    monkeypatch.setattr(fresh, "_run_view", lambda run: pytest.fail("history must not build reports"))
+    assert fresh.queue("active")["items"] == []
+    row = fresh.queue("history")["items"][0]
+    monkeypatch.undo()
+    full = fresh.item(packet)
+    assert row["packet_id"] == packet and row["seen"] == full["seen"]
+    assert (row["state"], row["blocked"]) == (full["state"], full["blocked"]) == ("approved", False)
+
+    # A new evaluation makes the approval stale: the answer comes back to Active on the next refresh.
+    again = start_selection_evaluation(env.db, env.store, registry, first.experiment_id, path, base=env.base)
+    resume_selection_evaluation(env.db, env.store, registry, again.record_id)
+    active = fresh.queue("active")
+    assert [(i["packet_id"], i["state"]) for i in active["items"]] == [(packet, "stale")]
+    assert active["counts"]["needs_review"] == 1 and fresh.queue("history")["items"] == []

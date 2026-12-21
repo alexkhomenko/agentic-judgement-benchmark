@@ -47,6 +47,13 @@ prompts are byte-identical across conditions; their IDs carry a `search-` prefix
 campaign's fixed date, 25 November 2026, for every search scenario (decided 2026-11-26): one shared "today"
 keeps scenarios comparable, and editing it would change every search scenario's bytes and reset completed cells.
 
+Run D (December 2026 additions, 2026-12-21) asks the run A and C questions, byte-identical, of models released after the
+November edition was collected: GPT-6.3 Astra, GLM-5.4, MiniMax M4 and Mistral 5 Flash. It is a separate condition
+and export batch (`2026-12`): the site lists all models in one table, while the published data names each answer's batch
+and keeps the November grid and rankings on their own under `batches/2026-11/`. Models are not added to
+run B: its prompt says 25 November 2026 while live search would return later pages, so search needs a new dated run with
+some of the original models re-asked as anchors.
+
 With five situations, run A contains 20 question configurations and run B contains 40.
 
 On 2026-11-25, Gemini 4 Argon replaced Carbon in both campaign conditions, keeping 16 candidates.

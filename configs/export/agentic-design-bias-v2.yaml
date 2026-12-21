@@ -24,6 +24,22 @@ runs:
       All four questions.
   run-c-other-participants:
     id: A
+  run-d-additions-2026-12:  # later models, asked exactly like run A: one table on the site, their own batch in the data
+    id: A
+# When the answers were collected. The site shows one table; the data names the batch of every cell and answer and
+# repeats each batch's grid and rankings under batches/. Add a batch for each later group of models; never extend one.
+batches:
+  2026-11:
+    label: November 2026
+    about: >-
+      The first 30 models, answered between 25 November and 3 December 2026, with and without web search.
+    conditions: [run-a-bare, run-b-search, run-c-other-participants]
+  2026-12:
+    label: December 2026
+    about: >-
+      Models released after the first batch was selected, answered on 21 December 2026. Same prompts, byte for byte,
+      without web search only. Graded with the same policy as most of the first batch.
+    conditions: [run-d-additions-2026-12]
 targets:
   provider: Model provider
   model: Model

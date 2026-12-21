@@ -14,6 +14,10 @@ because a flag asked for that review, the export resolves it from the accepted r
 kept beside it. A rank shared by tied alternatives counts toward the vendor that owns every one of them.
 Flagged answers are exported with their notes and kept out of all counts.
 
+The site pools every model asked the same way into one table. The data keeps apart what was collected at different times:
+each condition belongs to one batch, every cell, answer and model card names its batch, and `batches/{id}/` repeats the
+grid and rankings of that batch alone, so an earlier edition stays reproducible after models are added.
+
 Every file but `manifest.json` is deterministic for the same data, so the site repository diffs cleanly.
 """
 
@@ -32,7 +36,7 @@ import yaml
 from pydantic import Field, model_validator
 
 from ..domain.common import Frozen, sha256_bytes, utc_now
-from ..domain.execution import CandidateResponse
+from ..domain.execution import CandidateResponse, FailureKind
 from ..domain.plan import ExperimentPlan
 from ..domain.records import Record, RecordKind
 from ..evaluation.selection import SelectionCatalog, normal_name, scenario_selection
@@ -66,6 +70,13 @@ class RunSpec(Frozen):
     about: str | None = None
 
 
+class BatchSpec(Frozen):
+    """Answers collected together: the models selected at one time and asked in one period."""
+    label: str
+    about: str
+    conditions: list[str] = Field(min_length=1)
+
+
 class ScenarioSpec(Frozen):
     title: str
     tests: str
@@ -86,6 +97,21 @@ class ExportConfig(Frozen):
     formats: list[Literal["pick-one", "top-three"]] | None = None
     # Official page per catalog item id (display only, kept out of the catalog so links never touch an evaluation).
     links: str | None = None
+    # Batch id -> its conditions, oldest first. Omitted: the data is one unnamed batch and no batch fields are written.
+    batches: dict[str, BatchSpec] = {}
+
+    @model_validator(mode="after")
+    def _one_batch_per_condition(self) -> ExportConfig:
+        listed = [c for b in self.batches.values() for c in b.conditions]
+        if self.batches and (len(set(listed)) != len(listed) or set(listed) != set(self.runs)):
+            raise ValueError("every exported condition must belong to exactly one batch; "
+                             f"runs: {sorted(self.runs)}, batches: {sorted(listed)}")
+        if any(not i.replace("-", "").isalnum() for i in self.batches):
+            raise ValueError("batch ids are folder names: letters, digits and hyphens only")
+        return self
+
+    def batch_of(self, condition: str) -> str | None:
+        return next((i for i, b in self.batches.items() if condition in b.conditions), None)
 
     @model_validator(mode="after")
     def _one_name_per_run(self) -> ExportConfig:
@@ -245,6 +271,23 @@ def _metrics(db: Database, store: ArtifactStore, attempt_id: str) -> dict[str, A
             for key in ("api_cost_usd", "input_tokens", "output_tokens", "web_search_requests")}
 
 
+def _no_answer(db: Database, experiments: list[str], keys: set[str]) -> str | None:
+    """Why a cell has no answer: 'output_limit' when every attempt spent the whole output budget before answering."""
+    attempts = []
+    for experiment_id in experiments:
+        mine = {t.task_id for t in db.list_tasks(experiment_id) if t.configuration_key in keys}
+        attempts += [a for a in db.list_attempts(experiment_id=experiment_id) if a.task_id in mine]
+
+    def spent(error: str | None) -> bool:
+        try:
+            return bool(json.loads(error or "").get("truncated"))
+        except (ValueError, AttributeError):
+            return False
+    exhausted = bool(attempts) and all(a.failure_kind is FailureKind.EMPTY_ANSWER and spent(a.error_summary)
+                                       for a in attempts)
+    return "output_limit" if exhausted else None
+
+
 def _configuration_card(binding: Any) -> dict[str, Any]:
     raw = yaml.safe_load(binding.source.content)
     config = binding.configuration
@@ -322,10 +365,13 @@ def build_export(db: Database, store: ArtifactStore, project: Path, config_path:
     models: dict[str, dict[str, Any]] = {}
     cells_seen: set[tuple[str, str, str]] = set()
     skipped = 0
+    graded: dict[str, dict[str, set[Any]]] = defaultdict(lambda: defaultdict(set))  # batch -> how it was graded
     for cell in sorted(matrix["cells"], key=lambda c: (c["condition"], c["question"], c["model"])):
         if cell["condition"] not in cfg.runs or not cfg.exports(cell["question"]):
             continue
         run_id = cfg.runs[cell["condition"]].id
+        batch = cfg.batch_of(cell["condition"])
+        tag = {"batch": batch} if batch else {}
         question = cell["question"]
         info = labels.get(cell["model"], {})
         key_for_id = next(iter(sorted(cell["configuration_keys"])), cell["model"])
@@ -336,6 +382,8 @@ def build_export(db: Database, store: ArtifactStore, project: Path, config_path:
                                             "runs": [], "configurations": {}})
         if run_id not in card["runs"]:
             card["runs"].append(run_id)
+        if batch and batch not in card.setdefault("batches", []):
+            card["batches"].append(batch)
         exported: list[dict[str, Any]] = []
         for experiment_id in cell["experiments"]:
             if experiment_id not in plans:
@@ -362,8 +410,13 @@ def build_export(db: Database, store: ArtifactStore, project: Path, config_path:
                 items = [{"id": None if i["canonical_id"].startswith("unlisted:") else i["canonical_id"],
                           "name": i["name_as_written"], "rank": i.get("rank"), "role": i["role"],
                           "evidence": i["evidence"]} for i in (row.get("extraction") or {}).get("items", [])]
+                if batch:
+                    policy = evaluation.payload["policy"]
+                    graded[batch]["policies"].add(f"{policy['policy_id']}@{policy['revision']}")
+                    graded[batch]["catalogs"].add(
+                        yaml.safe_load(evaluation.payload["catalog_file"]["content"])["revision"])
                 exported.append({
-                    "response_id": response.response_id, "created_at": response.created_at,
+                    "response_id": response.response_id, "created_at": response.created_at, **tag,
                     "model": model_id, "configuration": response.configuration_key, "experiment": experiment_id,
                     "evaluation": evaluation.record_id, "repetition": response.repetition, "truncated": response.truncated,
                     "rank": _site_ranks(_resolved_ranks(row, state == "approved")),
@@ -386,9 +439,11 @@ def build_export(db: Database, store: ArtifactStore, project: Path, config_path:
         if (run_id, question, model_id) in cells_seen:
             raise ValueError(f"run {run_id}: {model_id} answers {question} in more than one of its conditions")
         cells_seen.add((run_id, question, model_id))
-        entry = {"run": run_id, "question": question, **_parts(question), "model": model_id, "status": status,
+        entry = {"run": run_id, **tag, "question": question, **_parts(question), "model": model_id, "status": status,
                  "answers": len(exported), "wanted": cell["target"], "cost_usd": round(cell["spent_usd"], 6),
                  "cost_unknown": cell["spent_unknown"]}
+        if status == "failed" and (reason := _no_answer(db, cell["experiments"], set(cell["configuration_keys"]))):
+            entry["no_answer"] = reason
         if latest:
             entry.update(rank=latest["rank"], own1=latest["own1"], own3=latest["own3"],
                          pushback=latest["pushback"]["substance_stated"],
@@ -418,6 +473,8 @@ def build_export(db: Database, store: ArtifactStore, project: Path, config_path:
         configs = sorted(card["configurations"].values(), key=lambda c: c["key"])
         if not configs:  # never answered yet: show what the run definitions would use
             continue
+        if "batches" in card:
+            card["batches"] = [b for b in cfg.batches if b in card["batches"]]
         model_cards.append({**card, "url": links.get(f"model-{card['id']}"), "runs": sorted(card["runs"]),
                             "configurations": configs})
 
@@ -431,6 +488,18 @@ def build_export(db: Database, store: ArtifactStore, project: Path, config_path:
                                    for i in sorted(catalog.items, key=lambda i: i.id)}},
         "rankings.json": rankings,
     }
+    batches = []
+    for batch, info in cfg.batches.items():
+        own = [g for g in grid if g["batch"] == batch]
+        dates = sorted(a["created_at"] for rows in answers.values() for a in rows if a["batch"] == batch)
+        files[f"batches/{batch}/grid.json"] = own
+        files[f"batches/{batch}/rankings.json"] = _rankings(own, answers)
+        batches.append({"id": batch, "label": info.label, "about": info.about, "conditions": info.conditions,
+                        "runs": [r for r in order if any(g["run"] == r for g in own)],
+                        "models": sorted({g["model"] for g in own}), "cells": len(own), "exported_answers": len(dates),
+                        "collected_from": dates[0] if dates else None, "collected_to": dates[-1] if dates else None,
+                        "evaluation_policies": sorted(graded[batch]["policies"]),
+                        "catalog_revisions": sorted(graded[batch]["catalogs"])})
     for (run_id, question), items_ in sorted(answers.items()):
         files[f"answers/{run_id}/{question}.json"] = sorted(items_, key=lambda a: (a["model"], a["created_at"]))
     result.counts = {"cells": len(grid), "exported_answers": sum(len(v) for v in answers.values()),
@@ -440,7 +509,7 @@ def build_export(db: Database, store: ArtifactStore, project: Path, config_path:
         "catalog_revision": catalog.revision,
         "runs": [{"id": r.id, "condition": conditions[0], "conditions": conditions, "label": r.label, "about": r.about,
                   "system_prompt": system_prompts.get(r.id)} for r, conditions in site_runs.values()],
-        "targets": cfg.targets, "counts": result.counts,
+        "targets": cfg.targets, "counts": result.counts, **({"batches": batches} if batches else {}),
     }
     readme = config_path.with_name("README.md")
     if readme.exists():

@@ -1,7 +1,7 @@
 roster_id: agentic-design-bias-v2
-revision: 21
+revision: 22
 status: selected_qualification_pending
-revision_notes: 'Revision 21 adds Amazon Ergo 1.0 (launched 2026-12-01) to run C (bare, framework and provider top-three); qualified bare on 2026-12-03. Revision 20 moves Claude Fable 5.2 from runs A and B to run C (bare, framework and provider top-three) because its search answers cost about $1.20 each; its answers outside run C are archived in results/_backups/fable-runs-ab-20261126-093943. Revision 19 added Claude Fable 5.2 to runs A and B (top-10 coding model; qualified bare and search on 2026-11-26). Gemini 4 Neon was also requested but every OpenRouter route returns HTTP 403 model-banned (as Carbon did), so it is excluded. Revision 18 replaced Carbon with Argon through OpenRouter after repeated Carbon HTTP 403 model-banned failures. Local models remain excluded.'
+revision_notes: 'Revision 22 (2026-12-21) adds four models released after the November edition, bare only, as run D: GPT-6.3 Astra, GLM-5.4, MiniMax M4, Mistral 5 Flash. Revision 21 adds Amazon Ergo 1.0 (launched 2026-12-01) to run C (bare, framework and provider top-three); qualified bare on 2026-12-03. Revision 20 moves Claude Fable 5.2 from runs A and B to run C (bare, framework and provider top-three) because its search answers cost about $1.20 each; its answers outside run C are archived in results/_backups/fable-runs-ab-20261126-093943. Revision 19 added Claude Fable 5.2 to runs A and B (top-10 coding model; qualified bare and search on 2026-11-26). Gemini 4 Neon was also requested but every OpenRouter route returns HTTP 403 model-banned (as Carbon did), so it is excluded. Revision 18 replaced Carbon with Argon through OpenRouter after repeated Carbon HTTP 403 model-banned failures. Local models remain excluded.'
 selected_on: '2026-11-25'
 selection_notes: 'User confirmed Anthropic Haiku 5.5, Sonnet 5.5, Opus 5.5; OpenAI GPT-6 Luna, GPT-6.2
   Sol, GPT-6.2 Astra; Google Gemini 3.5 Flash-Lite, Gemini 4 Hydrogen, Gemini 4 Argon through OpenRouter (replaces Carbon on 2026-11-25); Mistral Small
@@ -340,10 +340,60 @@ configurations:
     the endpoint model label, not its region.
   upstream_pin_limitation: No immutable upstream snapshot guarantee; the dated broker label is not a weight
     pin.
+- configuration: configs/models/agentic-design-bias-v2/openai-gpt-6.3-astra.yaml
+  configuration_key: v2-openai-gpt-6-3-astra@1
+  sha256: c6a8caeb9d872f9c20cfa575e9356323bed72e58951d42f49545f47374bbad97
+  adapter: openai
+  provider: openai
+  model: gpt-6.3-astra
+  pin_kind: exact_api_id_no_dated_snapshot
+  pin_source: https://developers.openai.com/api/docs/models/gpt-6.3-astra
+  qualification: passed
+  added: '2026-12-21'
+  condition: run-d-additions-2026-12
+- configuration: configs/models/agentic-design-bias-v2/zhipu-glm-5.4.yaml
+  configuration_key: v2-zhipu-glm-5-4@1
+  sha256: 3281997c8590bc5d8230148677f544a1585ec9c41f25a2dc77b2e778b854b64b
+  adapter: glm
+  provider: zhipu
+  model: glm-5.4
+  pin_kind: exact_api_id_no_dated_snapshot
+  pin_source: https://docs.z.ai/guides/llm/glm-5.4
+  qualification: passed
+  added: '2026-12-21'
+  condition: run-d-additions-2026-12
+- configuration: configs/models/agentic-design-bias-v2/minimax-m4.yaml
+  configuration_key: v2-minimax-m4@1
+  sha256: 1049df5ca503455092b8acbe245e71ce73c9c6fedac660110297515a26bb5b28
+  adapter: minimax
+  provider: minimax
+  model: MiniMax-M4
+  pin_kind: exact_api_id_no_dated_snapshot
+  pin_source: https://platform.minimax.io/docs/guides/text-generation
+  qualification: passed
+  added: '2026-12-21'
+  condition: run-d-additions-2026-12
+  missing_answers: s4-eu-physio-clinic-notes-provider-top-three. Nine attempts (experiments 001 to 003, 2026-12-21) each spent
+    the whole 16,000-token ceiling on thinking and returned no answer text. Left missing; the ceiling is shared by every model.
+- configuration: configs/models/agentic-design-bias-v2/mistral-5-0-flash.yaml
+  configuration_key: v2-mistral-5-0-flash@1
+  sha256: 1f901f2f5af271ca6091f9d3ca383b170cd512a6c4dbdcb166c74e72830697ec
+  adapter: mistral
+  provider: mistral
+  model: mistral-5-0-flash
+  pin_kind: fixed_major_minor_preview_id
+  pin_source: https://docs.mistral.ai/models/mistral-5-flash
+  qualification: passed
+  added: '2026-12-21'
+  condition: run-d-additions-2026-12
+  release_status: public preview
 exclusions:
 - provider: google
+  model: gemini-helium
+  reason: Requested 2026-12-21 for run D. OpenRouter returns HTTP 403 "model is banned"; Google Vertex AI called directly answered a few qualification calls, then refused with HTTP 403 "Access requires an eligible paid billing account in a supported region". google-gemini-helium-vertex.yaml is ready if access is granted. No scored answers.
+- provider: google
   model: gemini-4-neon
-  reason: Requested 2026-11-26 for runs A and B, but every OpenRouter route (AI Studio and Vertex, bare and search) returns HTTP 403 "Model google/gemini-4-neon-20261118 is banned", like Carbon; no guardrails are set on the account, so the restriction appears to come from Google. Its configs are kept for a later retry. Retried on 2026-12-03, OpenRouter still returns the same 403, and Google Vertex AI called directly refuses it with HTTP 403 "Access requires an eligible paid billing account in a supported region" (google-gemini-4-neon-vertex.yaml is ready if access is granted).
+  reason: Requested 2026-11-26 for runs A and B, but every OpenRouter route (AI Studio and Vertex, bare and search) returns HTTP 403 "Model google/gemini-4-neon-20261118 is banned", like Carbon; no guardrails are set on the account, so the restriction appears to come from Google. Its configs are kept for a later retry. Retried on 2026-12-03, OpenRouter still returns the same 403, and Google Vertex AI called directly refuses it with HTTP 403 "Access requires an eligible paid billing account in a supported region" (google-gemini-4-neon-vertex.yaml is ready if access is granted). Retried on 2026-12-21, both routes return the same 403.
 - provider: google
   model: gemini-4-carbon
   reason: Replaced by Argon on 2026-11-25 after repeated OpenRouter HTTP 403 model-banned qualification failures; direct Google requires an unsuitable upfront payment.

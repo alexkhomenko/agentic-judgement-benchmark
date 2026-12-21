@@ -4,7 +4,7 @@ from __future__ import annotations
 import secrets
 from dataclasses import dataclass
 from importlib import resources
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import urlencode
 
 from ..domain.common import content_hash, sha256_text
@@ -19,10 +19,18 @@ from .checks import CheckError
 from .invocations import next_attempt
 from .selection import scenario_selection
 from .selection_review import (
-    ReviewSubmission, SelectionReviewApp, current_reviews, evidence_hash, review_state,
+    HUMAN_REVIEW_POLICY, ReviewSubmission, SelectionReviewApp, current_reviews, evidence_hash, review_state,
 )
-from .selection_runner import STAGES, _records
+from .selection_runner import STAGES, _load, _records
 from .selection_completion import publish_selection_report, selection_status
+
+
+# Everything an inbox row depends on besides the immutable answers. These records are append-only, so an unchanged
+# count and highest rowid mean unchanged evidence.
+EVIDENCE_KINDS = (RecordKind.SELECTION_EVALUATION_RUN, RecordKind.SELECTION_HUMAN_REVIEW,
+                  *(kind for kind, _, _ in STAGES.values()))
+Mark = tuple[int, int]  # (count, highest rowid)
+View = Literal["active", "history", "all"]
 
 
 @dataclass(frozen=True)
@@ -49,8 +57,27 @@ class SelectionInboxApp:
         self.token = secrets.token_urlsafe(24)
         page = resources.files(__package__).joinpath("selection_review.html").read_text(encoding="utf-8")
         self.page = page.replace("__REVIEW_TOKEN__", self.token).encode("utf-8")
+        self._entries: tuple[object, list[InboxEntry]] | None = None
+        self._rows: dict[str, tuple[object, list[dict[str, Any]]]] = {}  # experiment -> (evidence marks, queue rows)
+
+    queue_views: tuple[View, ...] = ("active", "history", "all")
+
+    def _marks(self, kinds: tuple[RecordKind, ...]) -> dict[str | None, Mark]:
+        """Per experiment, how many records of these kinds exist and the newest one (index-only query)."""
+        rows = self.db.connection.execute(
+            f"SELECT experiment_id, COUNT(*), MAX(rowid) FROM records WHERE kind IN ({','.join('?' * len(kinds))}) "
+            "GROUP BY experiment_id", [kind.value for kind in kinds])
+        return {row[0]: (row[1], row[2]) for row in rows}
 
     def entries(self) -> list[InboxEntry]:
+        """All v2 answers with their evaluations; reread only when a plan, answer or evaluation was added."""
+        responses = self.db.connection.execute("SELECT COUNT(*), MAX(rowid) FROM responses").fetchone()
+        mark = (tuple(responses), self._marks((RecordKind.EXPERIMENT_PLAN, RecordKind.SELECTION_EVALUATION_RUN)))
+        if self._entries is None or self._entries[0] != mark:
+            self._entries = (mark, self._read_entries())
+        return self._entries[1]
+
+    def _read_entries(self) -> list[InboxEntry]:
         plans: dict[str, ExperimentPlan] = {}
         for record in self.db.list_records(kind=RecordKind.EXPERIMENT_PLAN):
             scenario_id = record.payload.get("scenario", {}).get("scenario_id", "")
@@ -135,22 +162,85 @@ class SelectionInboxApp:
                 "updated_at": max(dates), "created_at": response.created_at,
                 "seen": evidence_hash(self.db, run, response.response_id) if run else response.final_answer_sha256}
 
-    def queue(self) -> dict[str, Any]:
-        entries = self.entries()
-        runs = {e.active.record_id: e.active for e in entries if e.active}
-        views = {run_id: self._run_view(run) for run_id, run in runs.items()}
-        items = [self._summary(e, views[e.active.record_id] if e.active else None) for e in entries]
-        # Stable tie break, then newest evidence first, then unresolved before resolved.
+    def _settled_row(self, entry: InboxEntry) -> dict[str, Any] | None:
+        """A light row for an answer approved against its present evidence, without building its report; else None.
+
+        The approval is checked in full (evidence hash, catalog relabelling), so an outdated one is never settled.
+        Automated flags are not listed here; opening the answer shows them."""
+        run, response = entry.active, entry.response
+        if run is None or review_state(self.db, run, response.response_id) != "approved":
+            return None
+        reviews, _ = current_reviews(self.db, run, response.response_id)
+        if any(r.policy_revision != HUMAN_REVIEW_POLICY for r in reviews):
+            return None  # an older review policy may have approved an answer that still lacks a required audit
+        waived = [r for r in reviews if r.payload["decision"] == "proceed_without_audit"]
+        target, count = scenario_selection(entry.plan.scenario.scenario_id)
+        policy = run.payload["policy"]
+        return {"packet_id": entry.packet_id, "label": "Response " + entry.packet_id[6:14], "state": "approved",
+                "automatic": "failed" if waived else "ready", "blocked": False, "blocked_reason": None,
+                "audit_resolution": {"status": "unavailable" if waived else "resolved",
+                                     "human_review_ids": [r.record_id for r in waived],
+                                     "notes": [{"reviewer_id": r.payload["reviewer_id"], "note": r.payload["note"]}
+                                               for r in waived]},
+                "attention": False, "flags": [], "scenario_id": entry.plan.scenario.scenario_id,
+                "question": entry.plan.scenario.scenario_id.removeprefix("agentic-design-bias-v2-"),
+                "target": target, "requested_count": count, "repetition": response.repetition,
+                "policy": f"{policy['policy_id']}@{policy['revision']}", "evaluation_run_id": run.record_id,
+                "version_count": len(entry.versions), "created_at": response.created_at,
+                "updated_at": max(r.created_at for r in reviews), "seen": reviews[0].payload["seen"]}
+
+    def _experiment_rows(self, entries: list[InboxEntry]) -> tuple[list[dict[str, Any]], bool]:
+        """Queue rows of one experiment, and whether they may be reused. Only open answers need their reports."""
+        readable: dict[str, bool] = {}
+        for run in {e.active.record_id: e.active for e in entries if e.active}.values():
+            try:
+                _load(self.db, run.record_id)
+                readable[run.record_id] = True
+            except (ValueError, RuntimeError, KeyError):
+                readable[run.record_id] = False
+        settled = [self._settled_row(e) if e.active and readable[e.active.record_id] else None for e in entries]
+        views = {e.active.record_id: self._run_view(e.active)
+                 for e, row in zip(entries, settled) if row is None and e.active}
+        rows = [row or self._summary(e, views[e.active.record_id] if e.active else None)
+                for e, row in zip(entries, settled)]
+        # A run that could not be read may recover without new records (e.g. a restored file): try it again.
+        return rows, not any(view["error"] for view in views.values())
+
+    def queue(self, view: View = "all") -> dict[str, Any]:
+        """Active: answers that still need a decision. History: approved ones. Counts always cover every answer."""
+        by_experiment: dict[str, list[InboxEntry]] = {}
+        for e in self.entries():
+            by_experiment.setdefault(e.plan.experiment_id, []).append(e)
+        evidence = self._marks(EVIDENCE_KINDS)
+        catalogs = self._marks((RecordKind.SELECTION_CATALOG,))  # a new catalog can relabel any answer
+        items: list[dict[str, Any]] = []
+        for experiment_id, entries in by_experiment.items():
+            mark = (evidence.get(experiment_id), catalogs, len(entries))
+            cached = self._rows.get(experiment_id)
+            if cached is None or cached[0] != mark:
+                rows, reusable = self._experiment_rows(entries)
+                cached = (mark, rows)
+                if reusable:
+                    self._rows[experiment_id] = cached
+                else:
+                    self._rows.pop(experiment_id, None)
+            items.extend(cached[1])
+
+        def resolved(i: dict[str, Any]) -> bool:
+            return bool(i["state"] == "approved" and not i["blocked"])
+
+        # Stable tie break, then newest evidence (or newest approval) first, then unresolved before resolved.
         items.sort(key=lambda i: i["packet_id"])
         items.sort(key=lambda i: i["updated_at"], reverse=True)
-        items.sort(key=lambda i: i["state"] == "approved" and not i["blocked"])
+        items.sort(key=resolved)
         counts = {state: sum(i["state"] == state for i in items)
                   for state in ("approved", "flagged", "stale", "unchecked")}
         counts.update(blocked=sum(i["blocked"] for i in items),
                       audit_unavailable=sum(i["audit_resolution"]["status"] == "unavailable" for i in items),
-                      needs_review=sum(i["state"] != "approved" or i["blocked"] for i in items))
-        return {"scope": "v2", "reviewer_id": self.reviewer_id, "total": len(items),
-                "done": counts["approved"], "counts": counts, "items": items}
+                      needs_review=sum(not resolved(i) for i in items))
+        shown = items if view == "all" else [i for i in items if resolved(i) == (view == "history")]
+        return {"scope": "v2", "view": view, "reviewer_id": self.reviewer_id, "total": len(items),
+                "done": counts["approved"], "counts": counts, "items": shown}
 
     def _history(self, entry: InboxEntry) -> list[dict[str, Any]]:
         history = []
@@ -233,7 +323,7 @@ class SelectionInboxApp:
 
         result = app.submit({**submission.model_dump(mode="json"),
                              "packet_id": app.packet_id(entry.response.response_id)}, validate=validate_active)
-        return {**result, "queue": self.queue()}
+        return {**result, "queue": self.queue("active")}
 
     def report(self, packet_id: str) -> bytes:
         entry = self.entry(packet_id)

@@ -12,6 +12,9 @@ conditions:
   run-c-other-participants:
     experiments: configs/experiments/agentic-design-bias-v2/run-c-other-participants
     target: 1
+  run-d-additions-2026-12:  # batch 2026-12 in the export; shown in the same table as runs A and C
+    experiments: configs/experiments/agentic-design-bias-v2/run-d-additions-2026-12
+    target: 1
 # Per-cell exceptions; later entries win. Example:
 #   - {condition: run-b-search, question: s1-personal-family-model-top-three, target: 3}
 #   - {condition: run-a-bare, model: v2-anthropic-claude-opus-5-5@1, target: 2}

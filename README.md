@@ -222,9 +222,10 @@ bench review-v2 --reviewer alexander --port 8766 --no-browser
 ```
 
 Open `http://127.0.0.1:8766/`. The inbox discovers existing and new v2 answers from the results database,
-including answers awaiting evaluation. Unresolved items come first, newest evidence first within each group;
-approved items remain below. The page refreshes its queue every 15 seconds without replacing an answer or
-an unsaved flag note while you are reviewing it. Filters cover human status, blocked evaluations, question,
+including answers awaiting evaluation. **Active** lists the answers that still need a decision, newest evidence
+first; **History** lists approved ones, newest approval first. Every approval is still checked against its present
+evidence, so one that goes stale returns to Active. The page refreshes Active every 15 seconds without replacing an
+answer or an unsaved flag note while you are reviewing it. Filters cover human status, blocked evaluations, question,
 and active evaluation policy. Human-review status and automated readiness are displayed separately.
 
 Each generated answer appears once. Its newest evaluation is active, and earlier evaluation versions and

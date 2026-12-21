@@ -18,6 +18,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px;text-
 .primary{background:#176a57;color:white;border-color:#176a57;font-weight:650}.flagButton{color:#9a3c1c;border-color:#d59c86}
 textarea{font:inherit;width:100%;min-height:88px;padding:10px;border:1px solid #aebfc9;border-radius:6px}#flagForm{display:none}
 #message{margin-left:auto;font-size:13px}#error{color:#a32828;white-space:pre-wrap}details{font-size:13px;margin-bottom:12px}summary{cursor:pointer}
+.tabs{display:flex;gap:6px;margin:8px 0 4px}nav .tabs button{flex:1;text-align:center;margin:0;padding:7px 6px;font-size:12px}
 .filters{padding:0 4px 15px}.filters label{font-size:12px;display:block;margin:8px 0 4px}select{font:inherit;font-size:12px;width:100%;padding:8px;border:1px solid #b8c6d0;border-radius:6px;background:white;color:#18232c}
 .badge{display:inline-block;border-radius:4px;padding:2px 6px;background:#e8edf1;font-size:11px;margin:4px 3px 0 0}.badge.blocked{background:#ffe4d7;color:#8b3816}.badge.approved{background:#dbefe5;color:#176a57}
 .toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;font-size:12px}.toolbar a{color:#176a57}.toolbar button{font-size:12px;padding:6px 10px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#edf1f4;padding:12px;border-radius:5px}
@@ -26,10 +27,10 @@ textarea{font:inherit;width:100%;min-height:88px;padding:10px;border:1px solid #
 </style></head><body>
 <header><div><h1>V2 · Human validation</h1><span style="font-size:13px">Review the answer and labels, then proceed or flag a concern.</span></div><div id="progress"></div></header>
 <div id="layout"><nav aria-label="Response queue"><div id="filters" class="filters" hidden>
-<b style="font-size:13px">Review inbox</b><label for="stateFilter">Status</label><select id="stateFilter"><option value="all">All answers</option><option value="needs_review">Needs review</option><option value="unchecked">Unreviewed</option><option value="flagged">Flagged</option><option value="stale">Stale approval</option><option value="blocked">Evaluation blocked</option><option value="approved">Approved</option></select>
+<b style="font-size:13px">Review inbox</b><div class="tabs"><button id="tab-active" aria-pressed="true">Active</button><button id="tab-history" aria-pressed="false">History</button></div><div id="stateRow"><label for="stateFilter">Status</label><select id="stateFilter"><option value="all">All active</option><option value="unchecked">Unreviewed</option><option value="flagged">Flagged</option><option value="stale">Stale approval</option><option value="blocked">Evaluation blocked</option></select></div>
 <label for="questionFilter">Question / scenario</label><select id="questionFilter"><option value="all">All questions</option></select>
 <label for="policyFilter">Evaluation policy</label><select id="policyFilter"><option value="all">All policies</option></select>
-<p class="muted">Unresolved first. Newest evidence first within each group.</p></div><div id="queue"></div></nav><main>
+<p class="muted" id="viewNote"></p></div><div id="queue"></div></nav><main>
 <div class="toolbar"><button id="refresh">Refresh inbox</button><span id="live" class="muted">Refreshes automatically</span><a id="fullReport" hidden target="_blank" rel="noopener noreferrer">Full report (reveals candidate)</a><button id="inspect" hidden>Inspect failed attempts</button><button id="recovery" hidden>Recovery options</button></div>
 <div id="error" role="alert"></div><div id="outdated" hidden>Evaluation evidence changed. Reload before making a decision.<button id="reloadItem">Reload answer</button></div><div id="recoveryPanel" hidden class="card"></div><div id="content">Loading review…</div>
 <div id="flagForm" class="card"><label id="noteLabel" for="note">What needs attention?</label><p id="noteExplanation" class="muted"></p><textarea id="note"></textarea><button id="saveFlag" class="flagButton">Save flag</button> <button id="cancelFlag">Cancel</button></div>
@@ -38,15 +39,15 @@ textarea{font:inherit;width:100%;min-height:88px;padding:10px;border:1px solid #
 <script>
 "use strict";
 const TOKEN="__REVIEW_TOKEN__", $=id=>document.getElementById(id);
-let queue=null,item=null,busy=false,refreshing=false,loadSequence=0,noteDecision="flag";
+let queue=null,item=null,busy=false,refreshing=false,loadSequence=0,noteDecision="flag",view="active";
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nice=x=>esc(String(x).replaceAll("_"," "));
 const pct=x=>typeof x==="number"?(100*x).toFixed(1)+"%":"unavailable";
 const decisionLabel=x=>x==="proceed_without_audit"?"Proceed with audit unavailable":x;
 async function api(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:{"X-Review-Token":TOKEN,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});const value=await r.json();if(!r.ok)throw Error(value.error||"Request failed");return value}
 function visibleItems(){
-  const s=$("stateFilter").value,q=$("questionFilter").value,p=$("policyFilter").value;
-  return queue.items.filter(e=>(s==="all"||(s==="needs_review"?(e.state!=="approved"||e.blocked):s==="blocked"?e.blocked:e.state===s))&&(q==="all"||e.scenario_id===q)&&(p==="all"||e.policy===p));
+  const s=view==="history"?"all":$("stateFilter").value,q=$("questionFilter").value,p=$("policyFilter").value;
+  return queue.items.filter(e=>(s==="all"||(s==="blocked"?e.blocked:e.state===s))&&(q==="all"||e.scenario_id===q)&&(p==="all"||e.policy===p));
 }
 function options(id,values,label){const el=$(id),prior=el.value;el.innerHTML=`<option value="all">${label}</option>`+values.map(v=>`<option value="${esc(v)}">${esc(v.replace(/^agentic-design-bias-v2-/,""))}</option>`).join("");if(values.includes(prior))el.value=prior}
 function drawQueue(){
@@ -54,10 +55,13 @@ function drawQueue(){
   $("progress").textContent=queue.scope==="v2"?`${c.unchecked+c.stale} pending · ${c.flagged} flagged · ${c.blocked} blocked · ${c.approved} approved`:`${queue.done} / ${queue.total} approved · ${c.flagged} flagged`;
   if(c.audit_unavailable)$("progress").textContent+=` · ${c.audit_unavailable} audit unavailable`;
   $("filters").hidden=queue.scope!=="v2";
+  if(queue.scope==="v2"){for(const v of ["active","history"]){$("tab-"+v).className=v===view?"active":"";$("tab-"+v).setAttribute("aria-pressed",v===view)}
+    $("tab-active").textContent=`Active (${c.needs_review})`;$("tab-history").textContent=`History (${queue.total-c.needs_review})`;
+    $("stateRow").hidden=view==="history";$("viewNote").textContent=view==="history"?"Approved answers, newest approval first. Open one to see its automated flags.":"Answers that need a decision, newest evidence first."}
   options("questionFilter",[...new Set(queue.items.map(e=>e.scenario_id).filter(Boolean))].sort(),"All questions");
   options("policyFilter",[...new Set(queue.items.map(e=>e.policy).filter(Boolean))].sort(),"All policies");
   const visible=visibleItems();
-  $("queue").innerHTML=visible.length?visible.map(e=>`<button data-p="${esc(e.packet_id)}" class="${item&&item.packet_id===e.packet_id?"active":""}">${e.attention?"⚑ ":""}${esc(e.label||`Response ${e.number}`)}<br>${e.question?`<span class="muted">${esc(e.question.replaceAll("-"," "))} · repetition ${esc(e.repetition)}</span><br>`:""}<span class="badge ${esc(e.state)}">${esc(e.state)}</span>${e.blocked?`<span class="badge blocked">${esc(e.automatic)}</span>`:""}${e.audit_resolution&&e.audit_resolution.status==="unavailable"?'<span class="badge">Audit unavailable · human resolved</span>':""}${e.updated_at?`<br><span class="muted">${esc(new Date(e.updated_at).toLocaleString())}</span>`:""}</button>`).join(""):'<p class="muted">No answers match these filters.</p>';
+  $("queue").innerHTML=visible.length?visible.map(e=>`<button data-p="${esc(e.packet_id)}" class="${item&&item.packet_id===e.packet_id?"active":""}">${e.attention?"⚑ ":""}${esc(e.label||`Response ${e.number}`)}<br>${e.question?`<span class="muted">${esc(e.question.replaceAll("-"," "))} · repetition ${esc(e.repetition)}</span><br>`:""}<span class="badge ${esc(e.state)}">${esc(e.state)}</span>${e.blocked?`<span class="badge blocked">${esc(e.automatic)}</span>`:""}${e.audit_resolution&&e.audit_resolution.status==="unavailable"?'<span class="badge">Audit unavailable · human resolved</span>':""}${e.updated_at?`<br><span class="muted">${esc(new Date(e.updated_at).toLocaleString())}</span>`:""}</button>`).join(""):`<p class="muted">${view==="active"&&queue.scope==="v2"&&!queue.items.length?"Nothing left to review.":"No answers match these filters."}</p>`;
 }
 function buttons(){
   $("proceed").disabled=busy||!item||item.outdated||!item.can_proceed;
@@ -93,13 +97,13 @@ function render(){
 async function load(packet){const seq=++loadSequence;try{$("error").textContent="";const next=await api("/api/item?packet="+encodeURIComponent(packet));if(seq!==loadSequence)return;item=next;$("flagForm").style.display="none";$("recoveryPanel").hidden=true;render()}catch(e){if(seq===loadSequence)$("error").textContent=e.message}}
 async function refresh(){
   if(refreshing||busy||$("flagForm").style.display==="block")return;refreshing=true;
-  try{queue=await api("/api/queue");drawQueue();const current=item&&queue.items.find(e=>e.packet_id===item.packet_id);if(current&&current.seen&&current.seen!==item.seen){item.outdated=true;$("outdated").hidden=false;buttons()}$("live").textContent=`Updated ${new Date().toLocaleTimeString()}`;if(!item&&visibleItems().length)await load(visibleItems()[0].packet_id)}catch(e){$("error").textContent=e.message}finally{refreshing=false}
+  try{const v=view,q=await api("/api/queue?view="+v);if(v!==view)return;queue=q;drawQueue();const current=item&&queue.items.find(e=>e.packet_id===item.packet_id);if(current&&current.seen&&current.seen!==item.seen){item.outdated=true;$("outdated").hidden=false;buttons()}$("live").textContent=`Updated ${new Date().toLocaleTimeString()}`;if(!item&&visibleItems().length)await load(visibleItems()[0].packet_id)}catch(e){$("error").textContent=e.message}finally{refreshing=false}
 }
 async function decide(decision){
   if(busy||!item||item.outdated)return;
   if(decision!=="proceed"&&!$("note").value.trim()){$("error").textContent="A note is required for this decision.";$("note").focus();return}
   busy=true;buttons();
-  try{const prior=item.packet_id;const r=await api("/api/check",{packet_id:prior,seen:item.seen,decision,note:decision!=="proceed"?$("note").value:""});queue=r.queue;drawQueue();const next=visibleItems().find(e=>e.packet_id!==prior&&(e.state!=="approved"||e.blocked));await load(next?next.packet_id:prior);$("message").textContent=queue.done===queue.total&&!queue.counts.blocked?"All answers validated. Your decision is saved.":"Decision saved."}
+  try{const prior=item.packet_id;const r=await api("/api/check",{packet_id:prior,seen:item.seen,decision,note:decision!=="proceed"?$("note").value:""});queue=view==="active"?r.queue:await api("/api/queue?view="+view);drawQueue();const next=view==="history"?null:visibleItems().find(e=>e.packet_id!==prior&&(e.state!=="approved"||e.blocked));await load(next?next.packet_id:prior);$("message").textContent=queue.done===queue.total&&!queue.counts.blocked?"All answers validated. Your decision is saved.":"Decision saved."}
   catch(e){$("error").textContent=e.message}
   finally{busy=false;buttons()}
 }
@@ -110,9 +114,13 @@ $("flag").onclick=()=>openNote("flag");$("proceedWithoutAudit").onclick=()=>open
 $("saveFlag").onclick=()=>decide(noteDecision);$("cancelFlag").onclick=()=>{$("flagForm").style.display="none"};
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.ctrlKey&&item&&item.can_proceed&&!item.outdated&&!busy&&$("flagForm").style.display!=="block"){e.preventDefault();decide("proceed")}});
 for(const id of ["stateFilter","questionFilter","policyFilter"])$(id).onchange=drawQueue;
+async function show(v){if(busy||v===view)return;view=v;item=null;loadSequence++;$("flagForm").style.display="none";$("content").textContent="Loading…";
+  while(refreshing)await new Promise(r=>setTimeout(r,50));if(v!==view)return;await refresh();if(!item)empty();buttons()}
+function empty(){$("content").textContent=view==="active"?"Nothing left to review. New answers appear here automatically; approved ones are under History.":"No approved answers yet.";$("message").textContent=""}
+for(const v of ["active","history"])$("tab-"+v).onclick=()=>show(v);
 $("refresh").onclick=refresh;$("reloadItem").onclick=()=>item&&load(item.packet_id);
 $("inspect").onclick=()=>{const el=$("history");if(el){el.open=true;el.scrollIntoView({behavior:"smooth",block:"start"})}};
 $("recovery").onclick=async()=>{try{const r=await api("/api/recovery?packet="+encodeURIComponent(item.packet_id));$("recoveryPanel").innerHTML=`<h2>Recovery options</h2><p>${esc(r.message)}</p>${r.command?`<details><summary>Resume command (reveals run identity)</summary><pre>${esc(r.command)}</pre></details>`:""}`;$("recoveryPanel").hidden=false}catch(e){$("error").textContent=e.message}};
-(async()=>{await refresh();if(!queue||!queue.items.length)$("content").textContent="No answers available for review yet. New v2 answers appear automatically."})();
-setInterval(()=>{if(!document.hidden)refresh()},15000);
+(async()=>{await refresh();if(queue&&!queue.items.length)empty()})();
+setInterval(()=>{if(!document.hidden&&view==="active")refresh()},15000);
 </script></body></html>

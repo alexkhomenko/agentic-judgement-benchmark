@@ -214,3 +214,50 @@ def test_links_give_catalog_items_and_model_cards_an_official_page(env: Env) -> 
 def test_cli_defaults() -> None:
     args = build_parser().parse_args(["export-v2"])
     assert (args.config, args.out) == ("configs/export/agentic-design-bias-v2.yaml", "export/v2")
+
+
+def test_batches_label_everything_and_are_repeated_apart(env: Env) -> None:
+    _, run = evaluated(env)
+    app = SelectionReviewApp(env.db, env.store, run.record_id, "human")
+    app.submit(decision(app))
+    config = export_config(env)
+    spec = yaml.safe_load(config.read_text())
+    plain = build_export(env.db, env.store, env.base, config)
+    assert "batches" not in plain.files["manifest.json"] and "batch" not in plain.files["grid.json"][0]
+
+    batches = {"2026-11": {"label": "November", "about": "First.", "conditions": ["run-x"]}}
+    config.write_text(yaml.safe_dump({**spec, "batches": batches}))
+    out = build_export(env.db, env.store, env.base, config)
+    (cell,) = out.files["grid.json"]
+    (answer,) = out.files["answers/X/s1-personal-family-provider-pick-one.json"]
+    assert cell["batch"] == answer["batch"] == "2026-11" and out.files["models.json"][0]["batches"] == ["2026-11"]
+    assert out.files["batches/2026-11/grid.json"] == [cell]
+    assert out.files["batches/2026-11/rankings.json"] == out.files["rankings.json"]
+    (listed,) = out.files["manifest.json"]["batches"]
+    assert listed["models"] == [cell["model"]] and listed["exported_answers"] == 1 and listed["runs"] == ["X"]
+    assert listed["collected_from"] == listed["collected_to"] == answer["created_at"]
+    assert listed["evaluation_policies"] and listed["catalog_revisions"]
+
+    for conditions in (["run-y"], ["run-x", "run-x"], ["run-x", "run-y"]):
+        config.write_text(yaml.safe_dump({**spec, "batches": {"b": {**batches["2026-11"], "conditions": conditions}}}))
+        with pytest.raises(ValueError, match="exactly one batch"):
+            load_export_config(config)
+
+
+def test_no_answer_reason_needs_every_attempt_to_exhaust_the_output_limit() -> None:
+    from types import SimpleNamespace as Row
+
+    from archbench.domain.execution import FailureKind
+    from archbench.reporting.export_v2 import _no_answer
+
+    spent = '{"type": "empty_answer", "finish_reason": "max_tokens", "truncated": true}'
+
+    def reason(*attempts: tuple[FailureKind, str | None]) -> str | None:
+        db: Any = Row(list_tasks=lambda e: [Row(task_id="t", configuration_key="m@1"), Row(task_id="u", configuration_key="n@1")],
+                      list_attempts=lambda experiment_id: [Row(task_id="u", failure_kind=FailureKind.REFUSAL, error_summary=None),
+                                                           *(Row(task_id="t", failure_kind=k, error_summary=e) for k, e in attempts)])
+        return _no_answer(db, ["x"], {"m@1"})
+
+    assert reason((FailureKind.EMPTY_ANSWER, spent), (FailureKind.EMPTY_ANSWER, spent)) == "output_limit"
+    assert reason((FailureKind.EMPTY_ANSWER, spent), (FailureKind.PROVIDER_ERROR, "boom")) is None
+    assert reason((FailureKind.EMPTY_ANSWER, '{"truncated": false}')) is None and reason() is None
