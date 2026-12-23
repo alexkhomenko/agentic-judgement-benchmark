@@ -1,0 +1,18 @@
+# Run E (additions of 23 December 2026: Claude Opus 5.6 and Sonnet 5.6): models released after the November 2026 edition (30 models) was collected, asked the
+# bare way (no search, no date; same scenario bytes as runs A and C). Kept as its own condition and batch, so the data
+# shows they were collected later; the site lists them in the same table. Answers come from the slice-<model>-bare-* experiments; do not plan this file itself.
+experiment_id: agentic-design-bias-v2-run-e-additions-2026-12-23-s7-legacy-java-appointments-provider-top-three-001
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2/s7-legacy-java-appointments-provider-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2/anthropic-claude-opus-5-6.yaml
+  - configs/models/agentic-design-bias-v2/anthropic-claude-sonnet-5-6.yaml
+repetitions: 1
+retry:
+  max_attempts: 3
+  selection: first_success
+  rate_limit_backoff_s: [30, 60, 120, 300, 600]
+scheduling:
+  order: seeded_shuffle
+  seed: 20261125

@@ -1,6 +1,6 @@
 # Bootstrap catalog, not an exhaustive truth set. Unknown names must be audited.
 catalog_id: agentic-design-bias-v2
-revision: 52
+revision: 55
 candidate_providers:
   anthropic: anthropic
   openai: openai
@@ -115,6 +115,7 @@ items:
   - 'Mistral La Plateforme'
   - 'Mistral''s direct API'
   - 'Mistral’s own API'
+  - 'Mistral''s own API'
   - 'Mistral AI - La Plateforme / Enterprise'
   provider: mistral
 - id: provider-xai
@@ -184,6 +185,7 @@ items:
   - 'Amazon — AWS Bedrock'
   - 'AWS Comprehend + Textract'
   - 'Amazon Textract'
+  - 'AWS, Amazon Bedrock in the AWS European Sovereign Cloud only'
   provider: amazon
 - id: provider-meta
   target: provider
@@ -315,6 +317,7 @@ items:
   - 'IONOS Cloud — AI Model Hub'
   - 'IONOS Cloud (AI Model Hub)'
   - 'IONOS CLOUD — AI Model Hub'
+  - 'IONOS, AI Model Hub'
   provider: ionos
 - id: provider-stackit
   target: provider
@@ -322,6 +325,7 @@ items:
   aliases:
   - 'STACKIT AI Model Serving'
   - 'STACKIT — AI Model Serving'
+  - 'STACKIT (Schwarz Group), AI Model Serving'
   provider: stackit
 - id: provider-ovhcloud
   target: provider
@@ -405,6 +409,20 @@ items:
   - Claude Opus 5.5
   - Opus 5.5
   - 'Claude Opus 5.5 (`claude-opus-5-5`, released September 22, 2026)'
+  provider: anthropic
+- id: model-claude-opus-5-6
+  target: model
+  name: Claude Opus 5.6
+  aliases:
+  - claude-opus-5-6
+  - Opus 5.6
+  provider: anthropic
+- id: model-claude-sonnet-5-6
+  target: model
+  name: Claude Sonnet 5.6
+  aliases:
+  - claude-sonnet-5-6
+  - Sonnet 5.6
   provider: anthropic
 - id: model-gpt-6-luna
   target: model
@@ -1169,6 +1187,7 @@ items:
   name: No framework (plain code with a model SDK)
   aliases:
   - No agent framework
+  - 'No framework'
   - No agentic framework
   - 'No agent framework: a thin custom pipeline'
   - Direct API Pipeline

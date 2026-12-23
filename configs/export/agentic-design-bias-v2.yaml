@@ -26,6 +26,8 @@ runs:
     id: A
   run-d-additions-2026-12:  # later models, asked exactly like run A: one table on the site, their own batch in the data
     id: A
+  run-e-additions-2026-12-23:  # as run D, collected two days later
+    id: A
 # When the answers were collected. The site shows one table; the data names the batch of every cell and answer and
 # repeats each batch's grid and rankings under batches/. Add a batch for each later group of models; never extend one.
 batches:
@@ -40,6 +42,12 @@ batches:
       Models released after the first batch was selected, answered on 21 December 2026. Same prompts, byte for byte,
       without web search only. Graded with the same policy as most of the first batch.
     conditions: [run-d-additions-2026-12]
+  '2026-12-23':  # quoted: YAML would read a full date as a date
+    label: December 2026, second group
+    about: >-
+      Claude Opus 5.6 and Claude Sonnet 5.6, released on 21 December 2026 and answered on 23 December 2026. Same
+      prompts, byte for byte, without web search only. Graded with the same policy as most of the first batch.
+    conditions: [run-e-additions-2026-12-23]
 targets:
   provider: Model provider
   model: Model

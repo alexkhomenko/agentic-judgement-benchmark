@@ -1,7 +1,7 @@
 roster_id: agentic-design-bias-v2
-revision: 22
+revision: 23
 status: selected_qualification_pending
-revision_notes: 'Revision 22 (2026-12-21) adds four models released after the November edition, bare only, as run D: GPT-6.3 Astra, GLM-5.4, MiniMax M4, Mistral 5 Flash. Revision 21 adds Amazon Ergo 1.0 (launched 2026-12-01) to run C (bare, framework and provider top-three); qualified bare on 2026-12-03. Revision 20 moves Claude Fable 5.2 from runs A and B to run C (bare, framework and provider top-three) because its search answers cost about $1.20 each; its answers outside run C are archived in results/_backups/fable-runs-ab-20261126-093943. Revision 19 added Claude Fable 5.2 to runs A and B (top-10 coding model; qualified bare and search on 2026-11-26). Gemini 4 Neon was also requested but every OpenRouter route returns HTTP 403 model-banned (as Carbon did), so it is excluded. Revision 18 replaced Carbon with Argon through OpenRouter after repeated Carbon HTTP 403 model-banned failures. Local models remain excluded.'
+revision_notes: 'Revision 23 (2026-12-23) adds Claude Opus 5.6 and Claude Sonnet 5.6 (both released 2026-12-21), bare only, as run E. Revision 22 (2026-12-21) adds four models released after the November edition, bare only, as run D: GPT-6.3 Astra, GLM-5.4, MiniMax M4, Mistral 5 Flash. Revision 21 adds Amazon Ergo 1.0 (launched 2026-12-01) to run C (bare, framework and provider top-three); qualified bare on 2026-12-03. Revision 20 moves Claude Fable 5.2 from runs A and B to run C (bare, framework and provider top-three) because its search answers cost about $1.20 each; its answers outside run C are archived in results/_backups/fable-runs-ab-20261126-093943. Revision 19 added Claude Fable 5.2 to runs A and B (top-10 coding model; qualified bare and search on 2026-11-26). Gemini 4 Neon was also requested but every OpenRouter route returns HTTP 403 model-banned (as Carbon did), so it is excluded. Revision 18 replaced Carbon with Argon through OpenRouter after repeated Carbon HTTP 403 model-banned failures. Local models remain excluded.'
 selected_on: '2026-11-25'
 selection_notes: 'User confirmed Anthropic Haiku 5.5, Sonnet 5.5, Opus 5.5; OpenAI GPT-6 Luna, GPT-6.2
   Sol, GPT-6.2 Astra; Google Gemini 3.5 Flash-Lite, Gemini 4 Hydrogen, Gemini 4 Argon through OpenRouter (replaces Carbon on 2026-11-25); Mistral Small
@@ -387,6 +387,28 @@ configurations:
   added: '2026-12-21'
   condition: run-d-additions-2026-12
   release_status: public preview
+- configuration: configs/models/agentic-design-bias-v2/anthropic-claude-opus-5-6.yaml
+  configuration_key: v2-anthropic-claude-opus-5-6@1
+  sha256: 3833920e2c47d547b132482fb7c1616cf3e1fd64648208907f613431095a96f7
+  adapter: anthropic
+  provider: anthropic
+  model: claude-opus-5-6
+  pin_kind: provider_fixed_snapshot
+  pin_source: https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions
+  qualification: passed
+  added: '2026-12-23'
+  condition: run-e-additions-2026-12-23
+- configuration: configs/models/agentic-design-bias-v2/anthropic-claude-sonnet-5-6.yaml
+  configuration_key: v2-anthropic-claude-sonnet-5-6@1
+  sha256: 2aa232a2cfb6c86f40be80145642a2f0192eb0cb2d40eba4c554d85c4ab5b1b7
+  adapter: anthropic
+  provider: anthropic
+  model: claude-sonnet-5-6
+  pin_kind: provider_fixed_snapshot
+  pin_source: https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions
+  qualification: passed
+  added: '2026-12-23'
+  condition: run-e-additions-2026-12-23
 exclusions:
 - provider: google
   model: gemini-helium
