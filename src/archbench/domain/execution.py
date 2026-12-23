@@ -36,6 +36,9 @@ class FailureKind(StrEnum):
     INVALID_STATE = "invalid_state"
     HARNESS_ERROR = "harness_error"
     INTERRUPTED = "interrupted"
+    # A completed, billed call whose answer text is empty (e.g. the output budget went to reasoning). Not a response:
+    # retried like a transient failure. A truncated answer with any text stays a response.
+    EMPTY_ANSWER = "empty_answer"
 
 
 class CostIncurred(StrEnum):

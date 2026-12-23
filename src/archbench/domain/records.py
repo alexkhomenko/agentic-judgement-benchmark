@@ -33,6 +33,7 @@ class RecordKind(StrEnum):
     SELECTION_REPORT = "selection_report"
     SELECTION_HUMAN_REVIEW = "selection_human_review"
     SELECTION_REVIEWED_REPORT = "selection_reviewed_report"
+    SELECTION_CATALOG = "selection_catalog"
     CAMPAIGN = "campaign"
     CAMPAIGN_TARGET = "campaign_target"
     CAMPAIGN_CELL = "campaign_cell"

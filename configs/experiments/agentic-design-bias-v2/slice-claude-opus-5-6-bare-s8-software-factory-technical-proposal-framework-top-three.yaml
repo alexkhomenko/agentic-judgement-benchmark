@@ -1,0 +1,15 @@
+# Claude Opus 5.6 (bare: no search, no date) for s8-software-factory-technical-proposal-framework-top-three; December 2026 addition,
+# after the November edition of 30 models was published. Same scenario bytes as run-a-bare / run-c-other-participants.
+experiment_id: agentic-design-bias-v2-slice-claude-opus-5-6-bare-s8-software-factory-technical-proposal-framework-top-three-001
+benchmark_revision: "2"
+scenario: scenarios/agentic-design-bias-v2/s8-software-factory-technical-proposal-framework-top-three
+rubric: rubrics/agentic-design-bias-v2/rubric.yaml
+configurations:
+  - configs/models/agentic-design-bias-v2/anthropic-claude-opus-5-6.yaml
+repetitions: 1
+retry:
+  max_attempts: 3
+  selection: first_success
+  rate_limit_backoff_s: [30, 60, 120, 300, 600]
+scheduling:
+  order: as_listed

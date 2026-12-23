@@ -14,7 +14,7 @@ from ..storage.artifacts import ArtifactStore
 from ..storage.database import Database
 from .checks import CheckError
 from .invocations import next_attempt
-from .selection_runner import STAGES, _load, _records, publish_selection_report
+from .selection_runner import STAGES, _load, _records, publish_selection_report, response_remap
 
 HUMAN_REVIEW_POLICY = "selection-human-review@2"
 
@@ -29,7 +29,11 @@ class ReviewSubmission(Frozen):
 def evidence_hash(db: Database, run: Record, response_id: str) -> str:
     entry = next(e for e in run.payload["responses"] if e["response_id"] == response_id)
     attempts = {r.record_id: r.payload_sha256 for role in STAGES for r in _records(db, run, role, response_id)}
-    return content_hash({"run": run.payload_sha256, "answer": entry["final_answer_sha256"], "attempts": attempts})
+    evidence: dict[str, Any] = {"run": run.payload_sha256, "answer": entry["final_answer_sha256"], "attempts": attempts}
+    # A catalog extension that resolves an unlisted name changes the labels a reviewer saw; others stay current.
+    if remap := response_remap(db, run, response_id):
+        evidence["catalog_remap"] = remap
+    return content_hash(evidence)
 
 
 def current_reviews(db: Database, run: Record, response_id: str) -> tuple[list[Record], list[Record]]:

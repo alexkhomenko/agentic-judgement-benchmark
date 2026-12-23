@@ -880,10 +880,71 @@ def test_google_tier_is_accepted_when_unreported_and_signatures_alone_are_reason
 
 
 @pytest.mark.parametrize("provider_endpoint", ["google-ai-studio/flex", "google-ai-studio/priority",
-                                               "google-vertex/global"])
+                                               "google-vertex/global/flex", "google-vertex/global/priority",
+                                               "untrusted/global"])
 def test_google_cannot_be_pinned_to_a_tier_or_another_service(provider_endpoint: str) -> None:
     with pytest.raises(AdapterError, match="provider_endpoint"):
         MockGoogle().adapter().prepare(google_configured(provider_endpoint=provider_endpoint), MESSAGES, None, ctx())
+
+
+@pytest.mark.parametrize("config", [GOOGLE, GOOGLE_SEARCH])
+def test_vertex_is_explicitly_pinned_and_rejects_ai_studio_responses(tmp_path: Path,
+                                                                  config: ModelConfiguration) -> None:
+    vertex = google_configured(config, provider_endpoint="google-vertex/global")
+    mock = MockGoogle(reply=httpx2.Response(200, json=gcompletion(meta=google_metadata("Google"))))
+    outcome, _ = call(tmp_path, mock, vertex)
+    assert outcome.succeeded
+    body = json.loads(mock.requests[0].content)
+    assert body["provider"] == {"only": ["google-vertex/global"], "allow_fallbacks": False,
+                                "require_parameters": True}
+    assert ("tools" in body) is (config is GOOGLE_SEARCH)
+    outcome, _ = call(tmp_path, MockGoogle(reply=httpx2.Response(200, json=gcompletion())), vertex)
+    assert outcome.failure_kind is FailureKind.PROVIDER_ERROR and "provider_mismatch" in str(outcome.error)
+
+
+@pytest.mark.parametrize(("envelope", "sent_signature", "passes"), [
+    ({"endpoint_slug": "google/gemini-4-hydrogen-20261112|google-vertex/global"}, SIGNATURE, True),
+    ({"endpoint_slug": "google/gemini-4-hydrogen-20261112|google-vertex/global"}, "altered-signature", False),
+    ({"endpoint_slug": "google/gemini-4-hydrogen-20261112|google-ai-studio"}, SIGNATURE, False),
+    ({"endpoint_slug": "google/gemini-4-argon-20261013|google-vertex/global"}, SIGNATURE, False),
+    ({"endpoint_slug": "google/gemini-4-hydrogen-20261112|google-vertex/global", "extra": True}, SIGNATURE, False),
+    ("not a JSON object", SIGNATURE, False),
+])
+def test_vertex_signature_envelope_preserves_the_complete_google_signature(
+        envelope: Any, sent_signature: str, passes: bool) -> None:
+    import base64
+    from archbench.adapters.cloud.openrouter_chat import _gemini_replay_problem
+    vertex = google_configured(provider_endpoint="google-vertex/global")
+    suffix = base64.urlsafe_b64encode(json.dumps(envelope).encode()).decode().rstrip("=")
+    returned = gcompletion(thought=None)["choices"][0]["message"]
+    returned["reasoning_details"][0]["data"] = SIGNATURE + "." + suffix
+    before = json.dumps(returned, sort_keys=True)
+    echo = {"contents": [{"role": "model", "parts": [{"text": "ok", "thoughtSignature": sent_signature}]}]}
+    problem, _ = _gemini_replay_problem(vertex, echo, returned)
+    assert (problem is None) is passes
+    assert json.dumps(returned, sort_keys=True) == before
+    problem, _ = _gemini_replay_problem(GOOGLE, echo, returned)
+    assert problem is not None  # opt-in Vertex envelope handling cannot change the AI Studio check
+
+
+def test_vertex_qualification_selects_its_endpoint_and_checks_upstream_service() -> None:
+    from archbench.adapters.cloud.openrouter_chat import _gemini_upstream_problems
+    vertex = google_configured(GOOGLE_SEARCH, provider_endpoint="google-vertex/global")
+    mock = MockGoogle()
+    check, _ = mock.adapter()._model_check(vertex, [])
+    assert check.passed and "Google |" in check.detail
+    prepared = mock.adapter().prepare(vertex, MESSAGES, None, ctx())
+    forwarded = gemini_echo(prepared.native_request["body"])
+    returned: dict[str, Any] = {"content": "", "reasoning_details": []}
+    problems, _, _ = _gemini_upstream_problems(vertex, forwarded, "Google", returned, "Be precise.")
+    assert not any("forwarded to" in p for p in problems)
+    problems, _, _ = _gemini_upstream_problems(vertex, forwarded, "Google AI Studio", returned, "Be precise.")
+    assert any("forwarded to" in p for p in problems)
+    listing = google_endpoints()
+    listing["data"]["endpoints"] = [e for e in listing["data"]["endpoints"]
+                                     if e["tag"] != "google-vertex/global"]
+    check, _ = MockGoogle(listing=listing).adapter()._model_check(vertex, [])
+    assert check.passed is False and "found 0" in check.detail
 
 
 def test_google_web_search_tool_is_sent_verbatim_and_searches_are_counted_and_priced(tmp_path: Path) -> None:

@@ -84,11 +84,24 @@ def _evidence_text(text: str) -> str:
     return normalise_text(_MARKUP.sub(" ", _QUOTE_MARKS.sub("", text)))
 
 
+_EDGE_PUNCTUATION = " .,;:!?…()[]{}"
+
+
+def _quote_found(quote: str, haystack: str) -> bool:
+    """A quote may differ from the answer only at its two ends: a judge lifting a clause out of a parenthesis
+    or a sentence adds or drops the closing period or bracket. Words and inner punctuation must still match."""
+    text = _evidence_text(quote)
+    if text in haystack:
+        return True
+    core = text.strip(_EDGE_PUNCTUATION)
+    return bool(re.search(r"\w", core)) and core in haystack
+
+
 def evidence_check(quotes: list[tuple[str, str]], answer: str) -> dict[str, Any]:
     """Cited quotes found verbatim (modulo formatting) in the answer the judge saw. A signal only: a
     rating of 0 may legitimately cite an absence."""
     haystack = _evidence_text(answer)
-    unverified = [{"where": where, "quote": q} for where, q in quotes if _evidence_text(q) not in haystack]
+    unverified = [{"where": where, "quote": q} for where, q in quotes if not _quote_found(q, haystack)]
     return {"cited": len(quotes), "verified": len(quotes) - len(unverified), "unverified": unverified}
 
 

@@ -1,0 +1,42 @@
+# NOT IN USE: prepared 2026-12-21 for run D, no answers. After a few successful calls Google refused requests with HTTP 403
+# "Access requires an eligible paid billing account in a supported region", as for Gemini 4 Neon.
+# V2 addition selected 2026-12-21 (run A questions only). Gemini Helium called directly on Vertex AI with a Google Cloud
+# key, because OpenRouter refuses it for our account (HTTP 403 "model is banned", 2026-12-21). Standard pay-as-you-go,
+# global location, no fallback. Stable model code, no dated snapshot. thinking_level is sent as HIGH, Google's
+# documented default, like the other Gemini candidates.
+configuration_id: v2-google-gemini-helium-vertex
+revision: 1
+track: cloud
+adapter: gemini
+provider: google
+model: gemini-helium
+profile: native_recommended
+context_limit: 1048576
+parameters:
+  max_output_tokens:
+    state: explicit
+    value: 16000
+    source: Shared v2 candidate ceiling; includes thinking. Truncation is recorded, never retried.
+  thinking_level:
+    state: explicit
+    value: HIGH
+    documented_default: HIGH
+    source: https://aistudio.google.com/docs/thinking (high is the default for gemini-helium)
+    verified_on: '2026-12-21'
+  include_thoughts:
+    state: omitted
+    source: provider default
+  temperature:
+    state: omitted
+    source: provider default; custom sampling values are ignored by this model
+adapter_options:
+  provider_endpoint: google-vertex/global
+  project: '985603765898'
+  max_output_tokens_limit: 65536  # per foreground segment; longer output needs continuation tokens, which are not used
+  timeout_s: 900
+  pricing:
+    input_usd_per_mtok: 1.5
+    cached_input_usd_per_mtok: 0.075
+    output_usd_per_mtok: 7.5
+    source: https://aistudio.google.com/docs/models/gemini-helium, Standard; OpenRouter lists the same for google-vertex/global
+    verified_on: '2026-12-21'

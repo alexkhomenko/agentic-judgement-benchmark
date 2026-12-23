@@ -53,7 +53,9 @@ Web search (verified 2026-11-24):
   https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart). The K3.1 Pro guide also says web search "is being
   updated and is not recommended for production workflows in the near term".
 - execute() runs this loop, at most web_search_max_rounds tool rounds; a model still calling tools after that, a
-  call to any other tool, or a failed fiber is a recorded failure (never a partial answer). Every chat and fiber
+  call to any other tool, or a failed fiber is a recorded failure (never a partial answer). A fiber reported as
+  `cancelled` is run again up to CANCELLED_FIBER_RETRIES times first; the cancelled bodies are kept in the round's
+  `cancelled_fibers` (provenance only; replay uses the tool messages). Every chat and fiber
   exchange is in wire-exchanges.json. The native response is the final chat completion plus
   `harness_web_search_rounds`: each earlier completion with its fiber bodies and the tool messages sent back.
 - Billing (https://platform.kimi.ai/docs/pricing/websearch): $0.005 per Formula web-search execution; failed
@@ -100,6 +102,9 @@ PROBE_MAX_TOKENS = 2048
 SUPPORTED_PARAMETERS = frozenset({"max_output_tokens", "reasoning_effort", "thinking", "web_search"})
 DEFAULT_SEARCH_FORMULA = "moonshot/web-search:latest"
 DEFAULT_SEARCH_ROUNDS = 3
+# A fiber Moonshot reports as `cancelled` is run again this many times before the attempt fails (added 2026-11-28
+# after six S4 attempts failed this way, each a few seconds into an otherwise healthy loop).
+CANCELLED_FIBER_RETRIES = 2
 ROUNDS_KEY = "harness_web_search_rounds"
 CACHE_WRITE_HEADERS = {"5m": "msh-usage-cache-write-tokens-5m", "1h": "msh-usage-cache-write-tokens-1h"}
 TransportFactory = Callable[[], httpx2.BaseTransport]
@@ -444,21 +449,29 @@ class KimiAdapter:
                         return stop(FailureKind.PROVIDER_ERROR, "unexpected_tool_call",
                                     f"the model called {function.get('name')!r}; only {tool_name!r} is offered",
                                     CostIncurred.NO, request_id=data.get("id"))
-                    try:  # name and arguments are passed through verbatim
-                        fiber_response = client.post(f"formulas/{formula}/fibers", content=json.dumps(
-                            {"name": function.get("name"), "arguments": function.get("arguments")}))
-                    except httpx2.TimeoutException as exc:
-                        return stop(FailureKind.AMBIGUOUS_TIMEOUT, "tool_timeout", str(exc), CostIncurred.UNKNOWN,
-                                    request_id=data.get("id"))
-                    except httpx2.TransportError as exc:
-                        return stop(FailureKind.TRANSIENT_TRANSPORT, "tool_connection", str(exc),
-                                    CostIncurred.UNKNOWN, request_id=data.get("id"))
-                    if fiber_response.status_code != 200:  # failed requests are not billed
-                        kind, _ = _http_failure(fiber_response.status_code, _error_type(fiber_response))
-                        return stop(kind, f"tool_http_{fiber_response.status_code}", _error_message(fiber_response),
-                                    CostIncurred.NO, status=fiber_response.status_code,
-                                    provider_type=_error_type(fiber_response), request_id=data.get("id"))
-                    fiber = fiber_response.json()
+                    for fiber_try in range(CANCELLED_FIBER_RETRIES + 1):
+                        try:  # name and arguments are passed through verbatim
+                            fiber_response = client.post(f"formulas/{formula}/fibers", content=json.dumps(
+                                {"name": function.get("name"), "arguments": function.get("arguments")}))
+                        except httpx2.TimeoutException as exc:
+                            return stop(FailureKind.AMBIGUOUS_TIMEOUT, "tool_timeout", str(exc),
+                                        CostIncurred.UNKNOWN, request_id=data.get("id"))
+                        except httpx2.TransportError as exc:
+                            return stop(FailureKind.TRANSIENT_TRANSPORT, "tool_connection", str(exc),
+                                        CostIncurred.UNKNOWN, request_id=data.get("id"))
+                        if fiber_response.status_code != 200:  # failed requests are not billed
+                            kind, _ = _http_failure(fiber_response.status_code, _error_type(fiber_response))
+                            return stop(kind, f"tool_http_{fiber_response.status_code}",
+                                        _error_message(fiber_response), CostIncurred.NO,
+                                        status=fiber_response.status_code,
+                                        provider_type=_error_type(fiber_response), request_id=data.get("id"))
+                        fiber = fiber_response.json()
+                        cancelled = isinstance(fiber, dict) and fiber.get("status") == "cancelled"
+                        if not cancelled or fiber_try == CANCELLED_FIBER_RETRIES:
+                            break
+                        # Moonshot cancels some search executions on its side; the same call is run again.
+                        # Kept for provenance; replay uses only the tool messages.
+                        record.setdefault("cancelled_fibers", []).append(fiber)
                     record["fibers"].append(fiber)
                     if not isinstance(fiber, dict) or fiber.get("status") != "succeeded":
                         status = fiber.get("status") if isinstance(fiber, dict) else None

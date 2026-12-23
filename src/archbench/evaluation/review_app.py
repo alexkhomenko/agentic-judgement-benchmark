@@ -119,7 +119,10 @@ def make_handler(app: ReviewSurface, port_ref: list[int]) -> type[BaseHTTPReques
             elif not self._api_ok():
                 return
             elif url.path == "/api/queue":
-                self._json(HTTPStatus.OK, app.queue())
+                view = parse_qs(url.query).get("view", [""])[0]
+                # Only the v2 inbox has views; single-run review pages always list the whole run.
+                known = view in getattr(app, "queue_views", ())
+                self._json(HTTPStatus.OK, app.queue(view) if known else app.queue())  # type: ignore[call-arg]
             elif url.path == "/api/item":
                 packet_id = parse_qs(url.query).get("packet", [""])[0]
                 try:

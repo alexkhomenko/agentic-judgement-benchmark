@@ -23,7 +23,7 @@
 # a response reporting another service_tier fails (check that the OpenRouter workspace has no default service tier).
 # PRICES: OpenRouter's Google AI Studio standard endpoint (USD per token x 1e6), equal to Google's paid tier.
 configuration_id: v2-google-gemini-4-neon-openrouter-vertex
-revision: 1
+revision: 2  # 2026-12-21: OpenRouter no longer lists a cache-write price; never answered at revision 1
 track: cloud
 adapter: openrouter
 provider: google
@@ -66,9 +66,8 @@ adapter_options:
   pricing:
     input_usd_per_mtok: 3.0
     cached_input_usd_per_mtok: 0.15
-    cache_write_usd_per_mtok: 0.0833333333333333
     output_usd_per_mtok: 15.0
-    source: https://openrouter.ai/api/v1/models/google/gemini-4-neon/endpoints; Google AI Studio standard endpoint (tag
-      google-ai-studio, service_tier null)
-    verified_on: '2026-11-26'
+    source: https://openrouter.ai/api/v1/models/google/gemini-4-neon/endpoints; Google Vertex standard global endpoint
+      (tag google-vertex/global)
+    verified_on: '2026-12-21'
   provider_endpoint: google-vertex/global

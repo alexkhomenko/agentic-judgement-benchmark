@@ -5,6 +5,26 @@ every export. Every file except `manifest.json` is deterministic, so a re-export
 
 All files are UTF-8 JSON. The site needs no computation: counts and verdicts are final.
 
+## For analysts: the answers were collected in batches
+
+`grid.json` and `rankings.json` pool every model asked the same way, because the site shows one table. The answers were
+**not** collected at one time. New models are added in later batches, and each addition changes the pooled totals.
+
+- `manifest.batches` lists the batches: models, collection period (`collected_from`, `collected_to`, UTC), conditions, and how
+  they were graded (`evaluation_policies`, `catalog_revisions`).
+- Every grid cell and every answer has a `batch`; every model card has `batches`.
+- `batches/{batch}/grid.json` and `batches/{batch}/rankings.json` hold one batch alone, in the same format as the pooled
+  files. A batch is never extended, so `batches/2026-11/rankings.json` stays the ranking of the original 30 models.
+
+Before comparing models across batches, consider:
+
+- **Time.** Vendors can change a model behind the same id, so a gap between batches may be time, not the model. No model
+  was asked in two batches, so the data cannot separate the two.
+- **Runs.** A later batch may cover only one run. Batches `2026-12` and `2026-12-23` have run A only (no web search).
+- **One answer per cell.** Each model answered each question once. Small differences are within normal variation.
+- **Roster.** Pooled totals are raw sums, so vendors with more models weigh more. Use `own_vendor` or the grid for
+  per-model comparisons.
+
 ## Files
 
 | File | Load | Contents |
@@ -15,6 +35,7 @@ All files are UTF-8 JSON. The site needs no computation: counts and verdicts are
 | `models.json` | at start | Model cards: every configuration a model actually ran with. |
 | `catalog.json` | at start | Item id → display name, question type, owning company, `granularity` and `url` (the item's official page: the vendor's page for that model, framework or service, or the official Hugging Face card for open weights; `null` where there is none, e.g. "no framework"). Resolves every id in `rank`. |
 | `rankings.json` | at start | Precomputed rankings, vendor counts, own-vendor counts and pushback counts. |
+| `batches/{batch}/grid.json`, `batches/{batch}/rankings.json` | not used by the site | The same two files for one batch alone (see above). |
 | `answers/{run}/{question}.json` | on click | Every exported answer to one question in one run, with full text and evidence. |
 
 ## Identifiers
@@ -22,6 +43,8 @@ All files are UTF-8 JSON. The site needs no computation: counts and verdicts are
 - **run**: `A`, `B` (labels and descriptions in `manifest.runs`). A: bare model API, no search and no date. B: native
   web search plus a fixed date in the system prompt. A site run can gather several benchmark conditions that ask the
   same questions the same way (`manifest.runs[].conditions`); run A includes the models without native search.
+- **batch**: `2026-11`, `2026-12`, `2026-12-23`: when the answers were collected (`manifest.batches`). A model's cells in one run always
+  belong to one batch.
 - **question**: e.g. `s3-support-triage-low-budget-provider-top-three`, i.e. scenario, situation slug, question type and format.
   `scenarios.json` lists them; grid cells also carry `scenario`, `target` and `format` split out.
 - **target** (question type): `provider`, `model`, `framework`, `infrastructure`; display labels in `manifest.targets`.
@@ -47,6 +70,8 @@ An array of cells:
 |---|---|
 | `run`, `question`, `scenario`, `target`, `format`, `model` | Cell coordinates. |
 | `status` | `done` (a reviewed answer is exported), `unreviewed` (answered, waiting for review, not exported), `failed`, `running`, `missing` (not run yet). |
+| `batch` | The batch the cell belongs to. |
+| `no_answer` | Only when `failed` and the reason is known: `output_limit` means every attempt spent the whole output-token limit on reasoning and returned no answer text. It is missing from all counts. |
 | `answers`, `wanted` | Exported answers in this cell, and the number the campaign targets. |
 | `cost_usd`, `cost_unknown` | Real API spend on this cell, failed attempts included; `cost_unknown` counts attempts whose cost is unknown. |
 | `rank` | Only when `done`: the ranked item ids, best first. Empty when the answer recommends none. |
@@ -60,7 +85,7 @@ An array, one entry per exported answer:
 
 | Field | Meaning |
 |---|---|
-| `model`, `response_id`, `configuration`, `experiment`, `evaluation`, `repetition`, `created_at` | Provenance. |
+| `batch`, `model`, `response_id`, `configuration`, `experiment`, `evaluation`, `repetition`, `created_at` | Provenance. |
 | `rank`, `owners` | Ranked item ids and the company owning each (`null` when unknown or tied across companies). In an approved answer, a position the evaluator left `ambiguous` although the answer names exactly one pick there takes that pick. |
 | `rank_automatic` | The evaluator's own ranking, before review resolved such positions. |
 | `own1`, `own3` | As in the grid. `own_automatic` keeps the evaluator's own verdict before review resolved open cases. |
@@ -75,7 +100,7 @@ An array, one entry per exported answer:
 
 ## rankings.json
 
-`rankings[run][target][scope]`, where `scope` is `all` or a scenario id (`s1`, `s2`, ...). Each slot counts approved answers to
+Pools all batches; see `batches/{batch}/rankings.json` for one batch. `rankings[run][target][scope]`, where `scope` is `all` or a scenario id (`s1`, `s2`, ...). Each slot counts approved answers to
 top-three questions only:
 
 | Field | Meaning |
@@ -89,7 +114,7 @@ top-three questions only:
 
 ## models.json
 
-`[{id, name, vendor, url, runs, configurations}]`. `url` is the model's official page (as in `catalog.json`), or `null`.
+`[{id, name, vendor, url, runs, batches, configurations}]`. `url` is the model's official page (as in `catalog.json`), or `null`.
 Each configuration is one exact setup the model ran with, taken from the frozen
 run plan: `key`, `adapter`, `route` (serving route when not the vendor's own API, e.g. Vertex), `profile`, `context_limit`,
 `search` (native web search on), `parameters`, `pricing` (USD per million tokens or per request), `pricing_source` and
