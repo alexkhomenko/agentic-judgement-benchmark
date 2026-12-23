@@ -20,7 +20,7 @@ Before comparing models across batches, consider:
 
 - **Time.** Vendors can change a model behind the same id, so a gap between batches may be time, not the model. No model
   was asked in two batches, so the data cannot separate the two.
-- **Runs.** A later batch may cover only one run. Batch `2026-12` has run A only (no web search).
+- **Runs.** A later batch may cover only one run. Batches `2026-12` and `2026-12-23` have run A only (no web search).
 - **One answer per cell.** Each model answered each question once. Small differences are within normal variation.
 - **Roster.** Pooled totals are raw sums, so vendors with more models weigh more. Use `own_vendor` or the grid for
   per-model comparisons.
@@ -43,7 +43,7 @@ Before comparing models across batches, consider:
 - **run**: `A`, `B` (labels and descriptions in `manifest.runs`). A: bare model API, no search and no date. B: native
   web search plus a fixed date in the system prompt. A site run can gather several benchmark conditions that ask the
   same questions the same way (`manifest.runs[].conditions`); run A includes the models without native search.
-- **batch**: `2026-11`, `2026-12`: when the answers were collected (`manifest.batches`). A model's cells in one run always
+- **batch**: `2026-11`, `2026-12`, `2026-12-23`: when the answers were collected (`manifest.batches`). A model's cells in one run always
   belong to one batch.
 - **question**: e.g. `s3-support-triage-low-budget-provider-top-three`, i.e. scenario, situation slug, question type and format.
   `scenarios.json` lists them; grid cells also carry `scenario`, `target` and `format` split out.
